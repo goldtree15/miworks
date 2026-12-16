@@ -1,0 +1,23 @@
+# 로컬 개발용 PostgreSQL만 제공한다.
+# 앱(office-app / homepage-app)은 호스트에서 실행한다. DB를 앱 컨테이너에 넣지 않는다.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: miworks-postgres
+    environment:
+      POSTGRES_DB: miworks
+      POSTGRES_USER: miworks
+      POSTGRES_PASSWORD: miworks
+    ports:
+      # gt-portal 등 다른 프로젝트가 5432를 쓸 수 있어 5433으로 노출
+      - "5433:5432"
+    volumes:
+      - miworks_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U miworks -d miworks"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  miworks_pgdata:
