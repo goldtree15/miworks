@@ -18,7 +18,8 @@ npm install
 npm run dev
 ```
 
-http://localhost:5174 — `/api`는 homepage-app(8081)으로 프록시됩니다.
+http://127.0.0.1:5175 — `/api`는 homepage-app(8081)으로 프록시됩니다.
+(Windows에서 `::1` EACCES가 나면 `npx vite --host 127.0.0.1 --port 5173`)
 
 ## 빌드 · homepage-app 서빙
 

@@ -22,7 +22,7 @@ miworks/
 ├─ office-app/       Spring Boot 실행 앱 (erp + groupware, 포트 8080)
 ├─ homepage-app/     Spring Boot 실행 앱 (공개, 포트 8081)
 ├─ office-web/       React SPA (사내, 개발 포트 5173)
-├─ homepage-web/     React SPA (공개, 개발 포트 5174)
+├─ homepage-web/     React SPA (공개, 개발 포트 5175 · host 127.0.0.1)
 ├─ docker/           로컬 PostgreSQL만
 └─ README.md
 ```
@@ -133,7 +133,7 @@ npm install
 npm run dev
 ```
 
-http://localhost:5174 — Vite 개발 서버 (API는 8081로 프록시).
+http://127.0.0.1:5175 — Vite 개발 서버 (API는 8081로 프록시). Windows `::1` EACCES 시: `npx vite --host 127.0.0.1 --port 5173`
 
 homepage-app이 프로덕션 빌드를 서빙하려면:
 
