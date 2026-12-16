@@ -1,3 +1,145 @@
-# New repo
+# miworks
 
-This repo was created by a Cursor cloud agent.
+(주)엠아이웍스 사내 시스템·홈페이지 모노레포입니다.  
+IntelliJ 프로젝트명·Gradle 루트·PostgreSQL 데이터베이스명 모두 **miworks**입니다.
+
+| 구분 | 값 |
+|------|-----|
+| 저장소 | https://origin.cursor.com/git/goldtree/miworks.git |
+| 로컬 경로 (Windows) | `C:\Dev\miworks` |
+| Java 패키지 | `kr.co.miws.*` |
+| Java / Spring Boot | 21 / 3.4.x |
+| 프런트 | React + Vite |
+| DB | PostgreSQL + Flyway |
+
+## 모듈 구성
+
+```text
+miworks/
+├─ common/           Spring 라이브러리 (기본 엔티티, Flyway SQL, 공유 의존성)
+├─ erp/              Spring 라이브러리 (ERP 도메인, 스텁)
+├─ groupware/        Spring 라이브러리 (그룹웨어 도메인, 스텁)
+├─ office-app/       Spring Boot 실행 앱 (erp + groupware, 포트 8080)
+├─ homepage-app/     Spring Boot 실행 앱 (공개, 포트 8081)
+├─ office-web/       React SPA (사내, 개발 포트 5173)
+├─ homepage-web/     React SPA (공개, 개발 포트 5174)
+├─ docker/           로컬 PostgreSQL만
+└─ README.md
+```
+
+- Flyway SQL: `common/src/main/resources/db/migration/`
+- **office-app**만 기동 시 Flyway 마이그레이션 실행
+- **homepage-app**은 Flyway 비활성 (`spring.flyway.enabled=false`)
+
+## 사전 준비
+
+- JDK 21
+- Node.js 20+ (npm)
+- Docker (Rancher Desktop 등) — 로컬 PostgreSQL용
+- IntelliJ IDEA (권장)
+
+## 클론 (Windows)
+
+```bat
+mkdir C:\Dev
+cd C:\Dev
+git clone https://origin.cursor.com/git/goldtree/miworks.git miworks
+cd miworks
+```
+
+## IntelliJ에서 열기
+
+1. **File → Open** → `C:\Dev\miworks` (루트의 `settings.gradle`이 있는 폴더)
+2. Gradle 프로젝트로 인식되면 Import
+3. Project SDK를 **Java 21**로 설정
+4. 실행 구성:
+   - `kr.co.miws.office.OfficeApplication` — Active profiles: `local`
+   - `kr.co.miws.homepage.HomepageApplication` — Active profiles: `local`
+
+또는 Gradle 태스크: `office-app:bootRun`, `homepage-app:bootRun`
+
+## 로컬 PostgreSQL (Docker)
+
+호스트 **5433** 포트로 노출합니다 (다른 프로젝트가 5432를 쓸 수 있음).
+
+```bat
+cd C:\Dev\miworks\docker
+docker compose up -d
+```
+
+| 항목 | 값 |
+|------|-----|
+| 데이터베이스 | `miworks` |
+| 사용자 | `miworks` |
+| 비밀번호 | `miworks` (로컬 전용, 운영 비밀값 아님) |
+| JDBC URL | `jdbc:postgresql://localhost:5433/miworks` |
+| 컨테이너명 | `miworks-postgres` |
+
+중지: `docker compose down`  
+볼륨까지 삭제: `docker compose down -v`
+
+## 백엔드 빌드·실행
+
+```bat
+cd C:\Dev\miworks
+.\gradlew.bat build
+```
+
+```bat
+REM 사내 API (Flyway 적용)
+.\gradlew.bat :office-app:bootRun
+
+REM 공개 API (Flyway 미실행)
+.\gradlew.bat :homepage-app:bootRun
+```
+
+헬스 체크:
+
+- office: http://localhost:8080/api/health
+- homepage: http://localhost:8081/api/health
+
+기본 프로필은 `local`입니다.
+
+## React 앱
+
+```bat
+cd C:\Dev\miworks\office-web
+npm install
+npm run dev
+
+cd C:\Dev\miworks\homepage-web
+npm install
+npm run dev
+```
+
+프로덕션 빌드 확인:
+
+```bat
+cd office-web && npm run build
+cd homepage-web && npm run build
+```
+
+개발 서버는 `/api`를 각각 office-app(8080)·homepage-app(8081)으로 프록시합니다.
+
+## Spring 프로필
+
+| 프로필 | DB | 설명 |
+|--------|-----|------|
+| `local` | Docker PostgreSQL (`localhost:5433/miworks`) | README의 로컬 계정 사용 |
+| `prod` | 네이버 클라우드 Cloud DB | 환경 변수로만 연결. **앱 컨테이너에 DB 포함 금지** |
+
+운영(`prod`) 필수 환경 변수:
+
+```text
+SPRING_DATASOURCE_URL=jdbc:postgresql://<cloud-db-host>:5432/miworks
+SPRING_DATASOURCE_USERNAME=...
+SPRING_DATASOURCE_PASSWORD=...
+```
+
+로컬·운영 **동일 Flyway SQL**을 사용합니다. 환경별 SQL 분기는 하지 않습니다.  
+마이그레이션은 office-app 기동 시 한 곳에서만 적용합니다.
+
+## 스캐폴드 범위
+
+포함: 멀티 모듈 빌드, health API, Flyway baseline, Docker PG, 최소 React SPA  
+미포함: ERP/그룹웨어/홈페이지 기능, 인증, 본 스키마, 네이버 클라우드 배포
