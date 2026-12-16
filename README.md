@@ -5,7 +5,7 @@ IntelliJ 프로젝트명·Gradle 루트·PostgreSQL 데이터베이스명 모두
 
 | 구분 | 값 |
 |------|-----|
-| 저장소 | https://origin.cursor.com/git/goldtree/miworks.git |
+| 저장소 | https://github.com/goldtree15/miworks.git |
 | 로컬 경로 (Windows) | `C:\Dev\miworks` |
 | Java 패키지 | `kr.co.miws.*` |
 | Java / Spring Boot | 21 / 3.4.x |
@@ -43,7 +43,7 @@ miworks/
 ```bat
 mkdir C:\Dev
 cd C:\Dev
-git clone https://origin.cursor.com/git/goldtree/miworks.git miworks
+git clone https://github.com/goldtree15/miworks.git miworks
 cd miworks
 ```
 
