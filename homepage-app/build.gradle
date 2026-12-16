@@ -13,3 +13,26 @@ dependencies {
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }
+
+// 1차: Vite homepage-web dist를 homepage-app이 서빙 (운영은 추후 Nginx 정적+API 프록시)
+def homepageWebDist = file("${rootDir}/homepage-web/dist")
+
+tasks.register('copyHomepageWeb', Copy) {
+    group = 'build'
+    description = 'Copy homepage-web Vite dist into classpath:/static/'
+    onlyIf { file("${homepageWebDist}/index.html").exists() }
+    from homepageWebDist
+    into layout.buildDirectory.dir('resources/main/static')
+}
+
+tasks.named('processResources').configure {
+    finalizedBy('copyHomepageWeb')
+}
+
+tasks.named('bootJar').configure {
+    dependsOn('copyHomepageWeb')
+}
+
+tasks.named('bootRun').configure {
+    dependsOn('copyHomepageWeb')
+}

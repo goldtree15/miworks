@@ -121,6 +121,30 @@ cd homepage-web && npm run build
 
 개발 서버는 `/api`를 각각 office-app(8080)·homepage-app(8081)으로 프록시합니다.
 
+### 홈페이지 SPA (homepage-web → homepage-app)
+
+시안 A 기반 React SPA. 라우트: KO `/` `/about` `/capabilities` `/partners` `/contact`, EN `/en`….
+
+로컬 미리보기:
+
+```bat
+cd homepage-web
+npm install
+npm run dev
+```
+
+http://localhost:5174 — Vite 개발 서버 (API는 8081로 프록시).
+
+homepage-app이 프로덕션 빌드를 서빙하려면:
+
+```bat
+cd homepage-web && npm run build
+cd .. && .\gradlew.bat :homepage-app:bootRun
+```
+
+http://localhost:8081 — Gradle이 `homepage-web/dist`를 `classpath:/static/`으로 복사한 뒤 SPA를 서빙합니다. `/api/health`는 그대로입니다.
+
+
 ## Spring 프로필
 
 | 프로필 | DB | 설명 |
