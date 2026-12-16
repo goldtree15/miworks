@@ -27,7 +27,7 @@
 ## 기술 스택과 모듈 (README.md 기준)
 - Java 21, Spring Boot 3.4.x, Gradle 멀티 모듈, 패키지 `kr.co.miws.*`
 - DB: PostgreSQL + Flyway. 로컬은 Docker(`docker/`, 호스트 5433), 운영은 네이버 클라우드 Cloud DB(환경 변수로만 연결, 앱 컨테이너에 DB 포함 금지)
-- 프론트: React + Vite (`office-web` 5173, `homepage-web` 5175 · host 127.0.0.1)
+- 프론트: React + Vite (`office-web` 5173, `homepage-web` 5500 · host 127.0.0.1)
 - 모듈: `common`(공통 엔티티·Flyway SQL), `erp`, `groupware`(도메인 라이브러리), `office-app`(사내 API, 8080), `homepage-app`(공개 API, 8081)
 - Flyway SQL 위치: `common/src/main/resources/db/migration/`. 마이그레이션은 `office-app` 기동 시에만 실행하고, `homepage-app`은 실행하지 않는다. 환경별 SQL 분기는 하지 않는다.
 - 현재 스캐폴드 상태: health API, Flyway baseline, 최소 SPA만 있다. 인증, 본 스키마, 도메인 기능은 아직 없다.

@@ -4,9 +4,9 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Windows에서 ::1(IPv6) 바인딩 EACCES를 피하기 위해 IPv4만 사용
+    // Windows: IPv4 only (::1 EACCES 회피). Hyper-V 제외 대역(5142–5241) 밖 포트 사용
     host: '127.0.0.1',
-    port: 5175,
+    port: 5500,
     strictPort: false,
     proxy: {
       '/api': {
