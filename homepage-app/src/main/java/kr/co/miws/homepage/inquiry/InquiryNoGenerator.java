@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 접수번호 채번: INQ-YYYYMMDD-NNNN (제안·미확정).
  *
- * <p>tb_hp_inquiry_no_seq(V9)에 UPSERT ... RETURNING으로 일자별 번호를 원자적으로 증가시킨다.
+ * <p>tb_hp_inquiry_no_seq(table/V8)에 UPSERT ... RETURNING으로 일자별 번호를 원자적으로 증가시킨다.
  * 호출자의 트랜잭션에 참여하므로 문의 저장이 롤백되면 번호 증가도 롤백된다.
  */
 @Component

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
- * local 프로필 전용. V7 시드의 자리표시 해시({REPLACE_...})를 환경 변수
+ * local 프로필 전용. data/V2 시드의 자리표시 해시({REPLACE_...})를 환경 변수
  * {@code MIWORKS_AUTH_DEV_INIT_PASSWORD} 값의 해시로 바꾼다. 값은 저장소에 두지 않는다.
  * pw_init_yn='Y'는 그대로 두므로 첫 로그인 때 비밀번호를 바꿔야 한다.
  * 운영 계정 발급(임시 비밀번호 메일)은 사원등록 슬라이스 범위다.

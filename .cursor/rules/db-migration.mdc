@@ -1,5 +1,5 @@
 ---
-description: Flyway 마이그레이션 SQL 위치·폴더(table/data)·버전 규칙
+description: Flyway 마이그레이션 SQL 위치·폴더(table/data)·폴더별 버전 규칙
 globs: common/src/main/resources/db/migration/**
 alwaysApply: false
 ---
@@ -11,6 +11,7 @@ alwaysApply: false
 - 위치: `common/src/main/resources/db/migration/` 아래 `table/` 또는 `data/`. 루트에 직접 두지 않는다.
 - `table/`: DDL(`CREATE`/`ALTER`/`DROP`, 인덱스, 시퀀스, `COMMENT ON`, 뷰·함수).
 - `data/`: DML(초기·기준 데이터, 공통코드, 역할·메뉴·권한 시드).
-- 한 파일에 DDL과 DML을 섞지 않는다. 테이블 + 공통코드가 필요하면 `table/V{n}`, `data/V{n+1}`로 나눈다.
-- 버전은 두 폴더를 통틀어 하나의 순번이다. 새 번호 = 양쪽 전체의 최대 번호 + 1. 중복 번호 금지.
+- 한 파일에 DDL과 DML을 섞지 않는다. 테이블 + 공통코드가 필요하면 `table/`과 `data/`에 각각 만든다.
+- 번호는 폴더별로 따로 매긴다. 새 번호 = 같은 폴더의 최대 번호 + 1. `table/V3`과 `data/V3`이 함께 있어도 된다.
+- 실행 순서: table 전체 → data 전체(이력 `flyway_schema_history` / `flyway_data_history`). data 파일은 최신 스키마에서 돌아도 깨지지 않게, table 파일은 data에 의존하지 않게 쓴다.
 - 파일명 `V{번호}__{설명}.sql`. 적용된 파일은 수정하지 않고 새 버전을 추가한다.

@@ -6,7 +6,3 @@ CREATE TABLE IF NOT EXISTS schema_marker (
     applied_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     note        TEXT NOT NULL DEFAULT 'miworks baseline'
 );
-
-INSERT INTO schema_marker (id, note)
-VALUES (1, 'miworks baseline')
-ON CONFLICT (id) DO NOTHING;
