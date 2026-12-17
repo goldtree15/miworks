@@ -19,6 +19,7 @@ CREATE TABLE tb_cm_code_d (
     group_cd     CHAR(10)      NOT NULL,
     code_cd      CHAR(10)      NOT NULL,
     code_nm      VARCHAR(50)   NOT NULL,
+    code_desc    VARCHAR(200),
     sort_ord     INT           NOT NULL DEFAULT 0,
     use_yn       CHAR(1)       NOT NULL DEFAULT 'Y',
     reg_id       VARCHAR(20)   NOT NULL,
@@ -34,3 +35,4 @@ CREATE INDEX ix_cm_code_d_group ON tb_cm_code_d (group_cd);
 
 COMMENT ON TABLE tb_cm_code_m IS '공통코드 그룹 마스터';
 COMMENT ON TABLE tb_cm_code_d IS '공통코드 상세';
+COMMENT ON COLUMN tb_cm_code_d.code_desc IS '코드 부가 설명. NULL 허용. code_nm과 구분';
