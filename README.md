@@ -69,9 +69,11 @@ scripts\dev-up.cmd
 
 순서: DB(`docker compose up -d`, healthcheck 대기) → office-app(8080, `/api/health` 대기) → homepage-app(8081) → office-web(5173) → homepage-web(5500)
 
-- 각 앱은 별도 PowerShell 창(`miworks: <앱 이름>`)에서 뜨며, 창에서 로그를 볼 수 있습니다.
+- 각 앱은 **창 없이 백그라운드**로 실행되고, 출력은 `.dev\logs\<앱 이름>.log`에 남습니다. 모두 준비되면 스크립트가 끝나며 창이 남지 않습니다.
+- 예전처럼 앱마다 PowerShell 창을 띄우려면 `-ShowWindows`를 붙입니다(창을 닫으면 그 앱이 종료).
+- 현재 Java가 21이 아니면(예: 시스템 JAVA_HOME이 JDK 27) `%USERPROFILE%\.jdks`, `C:\Program Files\Java` 등에서 JDK 21을 찾아 이번 실행에만 사용합니다. 시스템 설정은 바꾸지 않습니다.
 - 이미 응답 중인 앱은 건너뛰고, `node_modules`가 없으면 `npm install`을 먼저 실행합니다.
-- 옵션: `-NoHomepage`(홈페이지 쪽 생략), `-NoWeb`(백엔드만), `-Open`(기동 후 브라우저 열기)
+- 기타 옵션: `-NoHomepage`(홈페이지 쪽 생략), `-NoWeb`(백엔드만), `-Open`(기동 후 브라우저 열기)
 
 종료:
 
