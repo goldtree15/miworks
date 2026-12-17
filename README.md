@@ -112,6 +112,11 @@ npm install
 npm run dev
 ```
 
+| 앱 | 개발 URL | 비고 |
+|----|----------|------|
+| office-web | http://localhost:5173/login | 공유 GW+ERP 로그인 UI (시안 변환). `POST /api/auth/login`은 501 스텁 |
+| homepage-web | http://127.0.0.1:5500 | 공개 홈페이지 |
+
 프로덕션 빌드 확인:
 
 ```bat
