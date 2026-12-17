@@ -33,3 +33,4 @@ CREATE INDEX ix_cm_audit_pi ON tb_cm_audit_h (log_dt) WHERE pi_yn = 'Y';
 COMMENT ON TABLE tb_cm_audit_h IS '감사 로그. INSERT/SELECT only. 개인정보 값 미저장';
 COMMENT ON COLUMN tb_cm_audit_h.changed_cols IS '변경 컬럼명만. 값 금지';
 COMMENT ON COLUMN tb_cm_audit_h.pi_yn IS '개인정보 접근 여부 (VIEW_PI/UNMASK 등)';
+COMMENT ON COLUMN tb_cm_audit_h.action_cd IS '감사 행위 코드. 공통코드 그룹명(AUDIT_TP 등)은 보류(미확정·재검토)';
