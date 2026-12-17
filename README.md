@@ -58,6 +58,31 @@ cd miworks
 
 또는 Gradle 태스크: `office-app:bootRun`, `homepage-app:bootRun`
 
+## 한 번에 기동·종료 (Windows 스크립트)
+
+아래 "로컬 PostgreSQL" ~ "React 앱" 단계를 순서대로 자동 실행합니다.
+
+```bat
+cd C:\Dev\miworks
+scripts\dev-up.cmd
+```
+
+순서: DB(`docker compose up -d`, healthcheck 대기) → office-app(8080, `/api/health` 대기) → homepage-app(8081) → office-web(5173) → homepage-web(5174)
+
+- 각 앱은 별도 PowerShell 창(`miworks: <앱 이름>`)에서 뜨며, 창에서 로그를 볼 수 있습니다.
+- 이미 응답 중인 앱은 건너뛰고, `node_modules`가 없으면 `npm install`을 먼저 실행합니다.
+- 옵션: `-NoHomepage`(홈페이지 쪽 생략), `-NoWeb`(백엔드만), `-Open`(기동 후 브라우저 열기)
+
+종료:
+
+```bat
+scripts\dev-down.cmd            REM 앱 창·포트 정리 + DB 중지(데이터 유지)
+scripts\dev-down.cmd -KeepDb    REM DB는 유지
+scripts\dev-down.cmd -ResetDb   REM DB 볼륨까지 삭제
+```
+
+`.cmd`는 실행 정책 설정 없이 `scripts\dev-*.ps1`을 호출하는 래퍼입니다. 실행 PID는 `.dev/`(git 제외)에 기록됩니다.
+
 ## 로컬 PostgreSQL (Docker)
 
 호스트 **5433** 포트로 노출합니다 (다른 프로젝트가 5432를 쓸 수 있음).
