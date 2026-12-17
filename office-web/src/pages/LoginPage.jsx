@@ -4,13 +4,6 @@ import './LoginPage.css'
 
 const SAVED_ID_KEY = 'miworks.office.loginId'
 
-/** Demo fill-only (시안 역할 버튼). Does not authenticate or set passwords. */
-const DEMO_ACCOUNTS = [
-  { label: '담당자 · 김민수', loginId: 'minsu.kim' },
-  { label: '팀장 · 이정훈', loginId: 'jeonghun.lee' },
-  { label: '관리팀 · 박서연', loginId: 'seoyeon.park' },
-]
-
 const FLOW_STEPS = ['작성중', '담당완료', '팀장완료', '검수완료']
 
 export default function LoginPage() {
@@ -32,21 +25,11 @@ export default function LoginPage() {
     }
   }, [])
 
-  function fillDemo(id) {
-    setLoginId(id)
-    setPassword('')
-    setStatus({
-      kind: 'stub',
-      message:
-        '시연용 ID만 채웠습니다. 비밀번호를 입력한 뒤 로그인하세요. (인증 API 연결 전 · 우회 로그인 없음)',
-    })
-  }
-
   function onResetRequest(event) {
     event.preventDefault()
     setStatus({
       kind: 'stub',
-      message: '비밀번호 초기화는 인증 API·메일 연동 후 제공됩니다. (TODO)',
+      message: '비밀번호 초기화는 관리자에게 요청해 주세요.',
     })
   }
 
@@ -65,7 +48,7 @@ export default function LoginPage() {
       } catch {
         /* ignore */
       }
-      setStatus({ kind: 'stub', message: '로그인 성공. (후속: GW/ERP 홈 라우팅)' })
+      setStatus({ kind: 'stub', message: '로그인되었습니다.' })
       return
     }
 
@@ -121,7 +104,6 @@ export default function LoginPage() {
             autoComplete="username"
             value={loginId}
             onChange={(e) => setLoginId(e.target.value)}
-            placeholder="minsu.kim"
             maxLength={20}
           />
 
@@ -169,24 +151,8 @@ export default function LoginPage() {
         <div className="policy">
           · 비밀번호는 8자 이상, 영문·숫자·특수문자를 조합합니다.
           <br />
-          · 5회 연속 실패 시 계정이 잠깁니다. <span className="tbd">협의 중</span>
+          · 5회 연속 실패 시 계정이 잠깁니다.
           <br />· 첫 로그인 시 비밀번호를 변경해야 합니다.
-        </div>
-
-        <div className="footnote">
-          시연용 빠른 입력 (역할별) — ID만 채웁니다. 인증·권한 우회 없음. 실제 API 연결 전
-          스텁입니다.
-        </div>
-        <div className="demo-roles">
-          {DEMO_ACCOUNTS.map((account) => (
-            <button
-              key={account.loginId}
-              type="button"
-              onClick={() => fillDemo(account.loginId)}
-            >
-              {account.label}
-            </button>
-          ))}
         </div>
       </section>
     </div>
