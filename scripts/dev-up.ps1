@@ -1,4 +1,4 @@
-﻿﻿<#
+﻿<#
 .SYNOPSIS
   로컬 개발 환경을 순서대로 기동한다.
   DB(Docker) -> office-app(8080) -> homepage-app(8081) -> office-web(5173) -> homepage-web(5500)
