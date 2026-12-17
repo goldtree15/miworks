@@ -1,5 +1,10 @@
 # handoff
 
+## 2026-12-17 홈페이지 시안 A HTML 원본 반영
+
+- Agent Store에만 있던 `internal/homepage-draft-src/`(시안 A KO/EN HTML·fonts·build 스크립트)를 저장소에 추가.
+- 브랜치 감사: 기존 feature/claude 브랜치 unique 커밋은 squash 머지로 develop에 이미 반영됨. Origin draft-review #6/#7 대시보드는 PR #15 `groupware-mockup-src`와 동일 크기.
+
 ## 2026-12-17 Flyway 폴더별 넘버링 (Claude, 브랜치 `claude/project-thread-xpxt8p`)
 
 - `table/`과 `data/`가 각자 V1부터 번호를 매긴다. office-app 기동 시 table → data 순서로 Flyway를 두 번 실행한다(`common` `FlywayTableDataConfig`, 이력 `flyway_schema_history` / `flyway_data_history`).
