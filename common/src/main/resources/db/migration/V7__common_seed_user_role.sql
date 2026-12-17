@@ -5,7 +5,8 @@
 --         EXT | CONTR | EMP | LEADER | MGMT
 -- SUPER removed. lead02 → MGR. super01 → EXT.
 -- Do not apply to production. Replace password_hash placeholders before login tests.
--- Plaintext passwords MUST NOT appear in this file.
+-- Password policy (app-enforced): >=8 chars, must include letter + digit + special.
+-- Plaintext passwords MUST NOT appear in this file (hash/placeholder only).
 
 -- ---------------------------------------------------------------------------
 -- 1) Roles (7)

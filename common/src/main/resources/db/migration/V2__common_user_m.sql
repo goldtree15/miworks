@@ -32,4 +32,4 @@ CREATE INDEX ix_cm_user_lock ON tb_cm_user_m (lock_yn);
 CREATE INDEX ix_cm_user_last_login ON tb_cm_user_m (last_login_dt);
 
 COMMENT ON TABLE tb_cm_user_m IS '공통 사용자 마스터(로그인·권한). 사원관리 확장 컬럼은 Out of scope';
-COMMENT ON COLUMN tb_cm_user_m.password_hash IS '단방향 해시만 저장. 평문 금지';
+COMMENT ON COLUMN tb_cm_user_m.password_hash IS '단방향 해시만. 평문 금지. 정책: 8자+영문+특수문자+숫자(앱 검증)';
