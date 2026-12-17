@@ -89,7 +89,7 @@ CREATE UNIQUE INDEX uk_cm_user_module_active
 
 CREATE INDEX ix_cm_user_module_module ON tb_cm_user_module_s (module_cd, revoke_dt);
 
-COMMENT ON TABLE tb_cm_role_m IS '역할 마스터';
+COMMENT ON TABLE tb_cm_role_m IS '역할 마스터. 등급: ADMIN(전권=role_menu 전부 Y)|EXT|CONTR|EMP|LEADER|MGMT. SUPER 없음. all_auth_yn 플래그 없음';
 COMMENT ON TABLE tb_cm_role_menu_s IS '역할-메뉴 CRUD 권한';
 COMMENT ON TABLE tb_cm_user_role_s IS '사용자-역할';
 COMMENT ON TABLE tb_cm_user_module_s IS '사용자-모듈 사용권한 할당(Q-131). 회수 시 행 유지';
