@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>견적서 검수 · miworks ERP</title><link rel="stylesheet" href="assets/app.css"></head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+if (ERPUI.shell("inspect") !== false) {
+const E = ERP, role = ERPUI.role();
+const rows = E.projects.map(p => p.no === "P2026-0022" ? { ...p, st: "팀장완료", mdone: "12.11 09:40", slip: [3, 11] } : p)
+  .map((p, i) => ({ ...p, mdone: p.mdone || ["12.10 11:05", "12.09 17:30", "12.08 15:12", "12.07 10:20"][i % 4], slip: p.slip || (p.st === "검수완료" ? [12, 12] : [8 + (i % 4), 10 + (i % 4)]) }));
+let tab = "팀장완료";
+const tabs = [["팀장완료", "검수 대기"], ["보완요청", "보완요청 (팀장 처리 중)"], ["검수완료", "검수완료"], ["전체", "전체"]];
+
+function render() {
+  const list = rows.filter(p => tab === "전체" ? true : p.st === tab).sort((a, b) => (E.deadline(a).left ?? 999) - (E.deadline(b).left ?? 999));
+  document.getElementById("main").innerHTML = `
+  <div class="crumb">ERP › 관리팀 › 견적서 검수</div>
+  <div class="page-head">
+    <div><h1>견적서 검수</h1><div class="desc">팀장이 최종 완료한 견적서를 검수완료하거나 보완요청합니다. 기한: 종료예정일까지 검수완료.</div></div>
+    <div class="actions">${role !== "admin" ? `<span class="badge st-suppl">관리팀 전용 화면 — 시연용으로 표시</span>` : ""}<button class="btn" onclick="ERPUI.toast('시안: 엑셀 파일은 생성되지 않습니다')">엑셀 다운로드</button></div>
+  </div>
+  <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kpi dark"><div class="k">검수 대기</div><div class="v">${rows.filter(p => p.st === "팀장완료").length}<small>건</small></div><div class="s">팀장완료 상태</div></div>
+    <div class="kpi warn"><div class="k">● 마감 임박 (대기 중)</div><div class="v">${rows.filter(p => p.st === "팀장완료" && E.deadline(p).cls === "dd-soon").length}<small>건</small></div><div class="s">마감일 ${E.SOON_DAYS}일 이내 ${E.tbd("예시")}</div></div>
+    <div class="kpi"><div class="k">보완요청 진행</div><div class="v" style="color:var(--over)">${rows.filter(p => p.st === "보완요청").length}<small>건</small></div><div class="s">팀장이 마무리 후 다시 팀장완료</div></div>
+    <div class="kpi"><div class="k">이번 달 검수완료</div><div class="v" style="color:var(--ok)">${rows.filter(p => p.st === "검수완료").length}<small>건</small></div><div class="s">세금신고 분류 대상</div></div>
+  </div>
+  <div class="filters">
+    <label>팀장 완료일 <input class="inp mono" value="2026.12.01" style="width:100px"> ~ <input class="inp mono" value="2026.12.31" style="width:100px"></label>
+    <label>분류 <select class="sel" style="width:90px"><option>전체</option><option>일반</option><option>건축</option></select></label>
+    <label>관리담당(팀장) <select class="sel" style="width:110px"><option>전체</option><option>이정훈</option><option>정다은</option></select></label>
+    <label>사업 <select class="sel" style="width:230px"><option>전체</option>${E.businesses.map(b => `<option>${b.nm}</option>`).join("")}</select></label>
+    <label class="grow">검색 <input class="inp" placeholder="견적번호 · 프로젝트명" style="width:200px"></label>
+    <button class="btn">조회</button>
+  </div>
+  <section class="panel">
+    <div class="tabs">${tabs.map(([k, t]) => `<button class="${tab === k ? "on" : ""}" onclick="tab='${k}';render()">${t} <span class="muted">${k === "전체" ? rows.length : rows.filter(p => p.st === k).length}</span></button>`).join("")}</div>
+    <div class="tbl-wrap"><table class="grid">
+      <thead><tr><th class="chk"><input type="checkbox"></th><th>견적번호</th><th>프로젝트</th><th>사업 · 대상회사</th><th>분류</th><th>담당 / 팀장</th><th>팀장 완료</th><th class="num">매출</th><th class="num">매입</th><th class="num">이익률</th><th>전표번호</th><th>마감일</th><th>마감</th><th>상태</th><th></th></tr></thead>
+      <tbody>${list.map(p => {
+        const b = E.biz(p.biz), rate = ((p.sales - p.buy) / p.sales * 100).toFixed(1), full = p.slip[0] === p.slip[1];
+        return `<tr><td class="chk"><input type="checkbox"></td><td class="mono">${p.no.replace("P", "Q")}</td>
+          <td><a class="link" href="quote.html">${p.nm}</a><span class="path">${p.no}</span></td>
+          <td>${b.nm}<span class="path">${E.cust(b.cust).nm}</span></td><td>${E.badgeTy(p.type)}</td>
+          <td style="white-space:nowrap">${E.users[p.w].nm} / ${E.users[p.m].nm}</td><td class="mono">${p.st === "작성중" || p.st === "담당완료" ? "-" : p.mdone}</td>
+          <td class="num">${E.won(p.sales)}</td><td class="num">${E.won(p.buy)}</td><td class="num">${rate}%</td>
+          <td style="white-space:nowrap;${full ? "" : "color:var(--soon);font-weight:600"}">${p.slip[0]}/${p.slip[1]}</td>
+          <td class="mono">${E.dot(E.closeDate(p)).slice(2)}</td><td>${E.badgeDd(p)}</td><td>${E.badgeSt(p.st)}</td>
+          <td>${p.st === "팀장완료" ? `<a class="btn sm primary" href="quote.html">검수하기</a>` : `<a class="btn sm" href="quote.html">보기</a>`}</td></tr>`; }).join("")}</tbody>
+    </table></div>
+  </section>
+  <div class="footnote">· 검수는 견적서 상세에서 1건씩 진행합니다(검수 체크 · 보완요청 유형/사유 · 검수완료). · 분류(일반/건축)는 관리팀이 바꿀 수 없으며 오등록은 “분류 재작성 요청”으로 팀장에게 돌려보냅니다. · 검수완료 후 보완요청은 1차 범위에서 보류.</div>`;
+}
+render();
+}
+</script>
+<a class="preview-back" href="../index.html" style="position:fixed;left:16px;bottom:16px;z-index:9999;padding:8px 14px;background:#111;color:#fff;font:500 13px/1 Pretendard,system-ui,sans-serif;text-decoration:none;border:1px solid #fff;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25)">← 시안 목록</a>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>ERP 사용 권한 · miworks ERP</title><link rel="stylesheet" href="assets/app.css"></head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+if (ERPUI.shell("permissions") !== false) {
+const E = ERP;
+let tab = "list";
+let filter = "all";
+let sel = null;
+let modal = null; /* grant | revoke */
+
+function daysIdle(last) {
+  if (!last) return null;
+  return E.days(last, E.TODAY);
+}
+
+function renderModal() {
+  if (!modal || !sel) return "";
+  const s = E.staff.find(x => x.id === sel);
+  if (modal === "grant") {
+    const endReq = s.kind === "C";
+    return `<div class="modal-bg show" id="auth-modal">
+      <div class="modal">
+        <div class="panel-head"><h2>ERP 사용 권한 부여</h2><button class="close" data-close>×</button></div>
+        <div class="panel-body">
+          <div class="notice info" style="margin-bottom:12px">대상: <b>${s.nm}</b> (${E.empKind[s.kind]} · ${s.dept} ${s.pos}). 외부직원은 부여 불가. 계약직원은 종료일·사유 필수.</div>
+          <div class="form-grid">
+            <label>사용 시작일<span class="req">*</span></label><input class="inp mono" value="2026-12-12" style="width:140px">
+            <label>사용 종료일${endReq ? '<span class="req">*</span>' : ""}</label><div class="row"><input class="inp mono" value="${endReq ? "2026-12-31" : ""}" placeholder="비우면 무기한" style="width:140px">${endReq ? '<span class="hint err">계약 종료일 이내</span>' : '<span class="muted" style="font-size:11px">무기한 가능</span>'}</div>
+            <label class="top">부여 사유<span class="req">*</span></label><textarea class="inp" rows="3" placeholder="업무상 필요 사유">${s.kind === "C" ? "예외: 단기 견적 지원" : "견적·사업 업무"}</textarea>
+          </div>
+        </div>
+        <div class="panel-foot"><button class="btn" data-close>취소</button><button class="btn primary" data-save-grant>부여 (시안)</button></div>
+      </div></div>`;
+  }
+  return `<div class="modal-bg show" id="auth-modal">
+    <div class="modal">
+      <div class="panel-head"><h2>ERP 사용 권한 회수</h2><button class="close" data-close>×</button></div>
+      <div class="panel-body">
+        <div class="notice warn" style="margin-bottom:12px"><b>${s.nm}</b>의 ERP 접근을 즉시 차단합니다. 담당 중인 검수 건이 있으면 운영에서 경고합니다(시안).</div>
+        <div class="form-grid">
+          <label class="top">회수 사유<span class="req">*</span></label><textarea class="inp" rows="3" placeholder="회수 사유">업무 불필요</textarea>
+        </div>
+      </div>
+      <div class="panel-foot"><button class="btn" data-close>취소</button><button class="btn danger" data-save-revoke>회수 (시안)</button></div>
+    </div></div>`;
+}
+
+function listRows() {
+  return E.staff.filter(s => {
+    if (filter === "active") return s.erp === "Y";
+    if (filter === "none") return s.erp !== "Y";
+    if (filter === "idle") return s.erp === "Y" && daysIdle(s.last) != null && daysIdle(s.last) >= 90;
+    if (filter === "contract") return s.kind === "C";
+    return true;
+  });
+}
+
+function render() {
+  const rows = listRows();
+  const active = E.staff.filter(s => s.erp === "Y").length;
+  const idle = E.staff.filter(s => s.erp === "Y" && daysIdle(s.last) != null && daysIdle(s.last) >= 90).length;
+  document.getElementById("main").innerHTML = `
+  <div class="crumb">ERP › 시스템 › ERP 사용 권한</div>
+  <div class="page-head">
+    <div><h1>ERP 사용 권한 할당</h1><div class="desc">관리자가 임직원에게 ERP 모듈 권한을 부여·회수합니다. 기간·사유·이력이 남고 감사 로그(PERM_CHG)에 기록됩니다. ${E.fixed()}</div></div>
+    <div class="actions"><button class="btn" onclick="ERPUI.toast('시안: 엑셀·워터마크 없음')">엑셀 내려받기</button></div>
+  </div>
+  <div class="notice mgr" style="margin-bottom:14px">최종 권한 = <b>ERP 할당</b> ∩ 역할 ∩ 사원종류. 정직원은 할당 시 사용, 계약직원은 예외 할당(종료일 필수), 외부직원은 할당 불가. 시연 역할 토글과는 별개 화면입니다.</div>
+  <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kpi"><div class="k">권한 보유</div><div class="v">${active}<small>명</small></div></div>
+    <div class="kpi"><div class="k">미할당</div><div class="v">${E.staff.filter(s => s.erp !== "Y").length}<small>명</small></div></div>
+    <div class="kpi warn"><div class="k">90일 이상 미사용</div><div class="v">${idle}<small>명</small></div><div class="s">분기 검토 대상</div></div>
+    <div class="kpi"><div class="k">계약 예외</div><div class="v">${E.staff.filter(s => s.kind === "C" && s.erp === "Y").length}<small>명</small></div></div>
+  </div>
+  <section class="panel">
+    <div class="tabs">
+      <button class="${tab === "list" ? "on" : ""}" data-tab="list">권한 목록</button>
+      <button class="${tab === "hist" ? "on" : ""}" data-tab="hist">부여·회수 이력</button>
+      <button class="${tab === "review" ? "on" : ""}" data-tab="review">분기 검토</button>
+    </div>
+    ${tab === "list" ? `
+    <div class="filters" style="border:0;border-radius:0;margin:0;border-bottom:1px solid var(--line)">
+      <label>상태 <select class="sel" id="f-st" style="width:120px">
+        <option value="all" ${filter === "all" ? "selected" : ""}>전체</option>
+        <option value="active" ${filter === "active" ? "selected" : ""}>보유</option>
+        <option value="none" ${filter === "none" ? "selected" : ""}>미할당</option>
+        <option value="idle" ${filter === "idle" ? "selected" : ""}>90일 미사용</option>
+        <option value="contract" ${filter === "contract" ? "selected" : ""}>계약 예외</option>
+      </select></label>
+      <label class="grow">검색 <input class="inp" placeholder="이름 · 부서" style="width:200px"></label>
+      <button class="btn">조회</button>
+    </div>
+    <div class="tbl-wrap"><table class="grid">
+      <thead><tr><th>이름</th><th>부서</th><th>직급</th><th>사원종류</th><th>ERP</th><th>기간</th><th>마지막 사용</th><th>사유</th><th></th></tr></thead>
+      <tbody>${rows.map(s => {
+        const idleN = daysIdle(s.last);
+        const canGrant = s.kind !== "X" && s.erp !== "Y";
+        const canRevoke = s.erp === "Y";
+        return `<tr>
+          <td><b>${s.nm}</b><span class="path">${s.id}</span></td>
+          <td>${s.dept}</td><td>${s.pos}</td>
+          <td><span class="badge ${s.kind === "E" ? "ty-gen" : s.kind === "C" ? "mgr-only" : "st-draft"}">${E.empKind[s.kind]}</span></td>
+          <td>${s.erp === "Y" ? '<span class="badge st-insp">보유</span>' : '<span class="badge st-draft">없음</span>'}</td>
+          <td class="mono">${s.erp === "Y" ? E.dot(s.s) + " ~ " + (s.e ? E.dot(s.e) : "무기한") : '<span class="muted">—</span>'}</td>
+          <td class="mono">${s.last ? E.dot(s.last) + (idleN != null && idleN >= 90 ? ' <span class="badge dd-soon">D+' + idleN + '</span>' : "") : '<span class="muted">—</span>'}</td>
+          <td style="max-width:180px">${s.reason || '<span class="muted">—</span>'}</td>
+          <td style="white-space:nowrap">${canGrant ? `<button class="btn sm primary" data-grant="${s.id}">부여</button>` : ""}${canRevoke ? `<button class="btn sm danger" data-revoke="${s.id}">회수</button>` : ""}${s.kind === "X" ? '<span class="muted" style="font-size:11px">할당 불가</span>' : ""}</td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table></div>` : ""}
+    ${tab === "hist" ? `
+    <div class="tbl-wrap"><table class="grid">
+      <thead><tr><th>일시</th><th>구분</th><th>대상</th><th>사원종류</th><th>처리자</th><th>기간</th><th>사유</th></tr></thead>
+      <tbody>${E.authHist.map(h => `<tr>
+        <td class="mono">${h.at}</td>
+        <td><span class="badge ${h.act === "부여" ? "st-insp" : "st-suppl"}">${h.act}</span></td>
+        <td><b>${h.user}</b></td><td>${E.empKind[h.kind]}</td><td>${h.by}</td>
+        <td class="mono">${h.period}</td><td>${h.reason}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>
+    <div class="footnote" style="padding:0 16px 14px">회수해도 행을 지우지 않습니다. 감사 로그 action = PERM_CHG.</div>` : ""}
+    ${tab === "review" ? `
+    <div class="panel-body">
+      <div class="notice warn" style="margin-bottom:14px"><b>2026년 4분기 검토</b> — 권한 보유자 + 90일 이상 미사용자. 유지/회수 체크 후 검토 기록을 남깁니다. ${E.tbd("분기 1회")}</div>
+      <table class="grid">
+        <thead><tr><th class="chk"><input type="checkbox" checked disabled></th><th>이름</th><th>부서</th><th>기간</th><th>미사용</th><th>권장</th></tr></thead>
+        <tbody>${E.staff.filter(s => s.erp === "Y").map(s => {
+          const idleN = daysIdle(s.last);
+          const rec = idleN != null && idleN >= 90 ? "회수 검토" : "유지";
+          return `<tr class="${rec === "회수 검토" ? "uncounted-row" : ""}">
+            <td class="chk"><input type="checkbox" ${rec === "유지" ? "checked" : ""}></td>
+            <td><b>${s.nm}</b></td><td>${s.dept}</td>
+            <td class="mono">${E.dot(s.s)} ~ ${s.e ? E.dot(s.e) : "무기한"}</td>
+            <td>${idleN == null ? "—" : idleN + "일"}</td>
+            <td>${rec === "유지" ? '<span class="badge st-insp">유지</span>' : '<span class="badge st-suppl">회수 검토</span>'}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>
+      <div class="actions" style="margin-top:14px;justify-content:flex-end">
+        <button class="btn" onclick="ERPUI.toast('시안: 검토 저장 없음')">검토 기록 저장</button>
+        <button class="btn primary" onclick="ERPUI.toast('시안: 선택 회수 없음')">선택 회수 실행</button>
+      </div>
+    </div>` : ""}
+  </section>
+  <div class="footnote">· 퇴사·외부직원 전환·계약 종료일 도래 시 배치가 자동 회수합니다. · 권한 변경 시 해당 사용자 세션을 끊습니다(시안 미동작).</div>
+  ${renderModal()}`;
+}
+
+document.getElementById("main").addEventListener("click", e => {
+  const t = e.target.closest("[data-tab]");
+  if (t) { tab = t.dataset.tab; modal = null; render(); return; }
+  const g = e.target.closest("[data-grant]");
+  if (g) { sel = g.dataset.grant; modal = "grant"; render(); return; }
+  const r = e.target.closest("[data-revoke]");
+  if (r) { sel = r.dataset.revoke; modal = "revoke"; render(); return; }
+  if (e.target.closest("[data-close]")) { modal = null; render(); return; }
+  if (e.target.closest("[data-save-grant]")) { ERPUI.toast("권한을 부여했습니다 (시안 · 감사 로그 PERM_CHG)"); modal = null; render(); return; }
+  if (e.target.closest("[data-save-revoke]")) { ERPUI.toast("권한을 회수했습니다 (시안 · 감사 로그 PERM_CHG)"); modal = null; render(); return; }
+});
+document.getElementById("main").addEventListener("change", e => {
+  if (e.target.id === "f-st") { filter = e.target.value; render(); }
+});
+render();
+}
+</script>
+<a class="preview-back" href="../index.html" style="position:fixed;left:16px;bottom:16px;z-index:9999;padding:8px 14px;background:#111;color:#fff;font:500 13px/1 Pretendard,system-ui,sans-serif;text-decoration:none;border:1px solid #fff;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25)">← 시안 목록</a>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>거래처 관리 · miworks ERP</title><link rel="stylesheet" href="assets/app.css"></head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+ERPUI.shell("customers");
+const E = ERP;
+let isNew = ERPUI.qs.get("new") === "1";
+let sel = isNew ? null : "C000101";
+
+function detail() {
+  const blank = { cd: "C000207", nm: "", brn: "", ceo: "", type: "", item: "", tel: "", contact: "", ctel: "", email: "", addr: "", use: "Y", roles: [], cnt: 0 };
+  const c = sel ? { ...blank, ...E.customers.find(x => x.cd === sel) } : blank;
+  const biz = E.businesses.filter(b => b.cust === c.cd);
+  const f = (lbl, v, req, extra = "") => `<label>${lbl}${req ? '<span class="req">*</span>' : ""}</label><div class="row"><input class="inp" style="flex:1" value="${v}">${extra}</div>`;
+  return `<aside class="drawer">
+    <div class="panel-head"><h2>${sel ? "거래처 상세 · 수정" : "거래처 등록"}</h2><button class="close" onclick="sel=null;isNew=false;render()">×</button></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <label>거래처코드</label><div><input class="inp mono" value="${c.cd}" readonly style="width:120px"> ${E.tbd("번호 체계 협의 중")}</div>
+        ${f("거래처명", c.nm, 1)}
+        ${f("사업자등록번호", c.brn, 0, `<button class="btn sm" onclick="ERPUI.toast('국세청 진위·휴폐업 조회 연동 후보 (시안)')">진위 확인</button>`)}
+        ${f("대표자명", c.ceo)}
+        <label>업태 · 종목</label><div class="row"><input class="inp" style="flex:1" value="${c.type}"><input class="inp" style="flex:1" value="${c.item}"></div>
+        ${f("주소", c.addr, 0, `<button class="btn sm">주소 검색</button>`)}
+        ${f("대표 전화", c.tel)}
+        ${f("이메일", c.email)}
+        <label>담당자 · 연락처</label><div class="row"><input class="inp" style="flex:1" value="${c.contact}"><input class="inp" style="flex:1" value="${c.ctel}"></div>
+        <label>사용여부</label><div class="radio-group"><label class="${c.use === "Y" ? "on" : ""}"><input type="radio" ${c.use === "Y" ? "checked" : ""}>사용</label><label class="${c.use === "N" ? "on" : ""}"><input type="radio" ${c.use === "N" ? "checked" : ""}>사용중지</label></div>
+        <label style="align-self:start;padding-top:6px">비고</label><textarea class="inp" rows="2"></textarea>
+      </div>
+      ${sel ? `<div style="margin-top:16px;font-weight:700;font-size:12px">사용 현황 <span class="muted" style="font-weight:500">— 대상회사 · 매입처 · 매출처를 한 마스터에서 관리 (구분 컬럼 없음)</span></div>
+      <table class="grid" style="margin-top:6px"><thead><tr><th>사용처</th><th>내용</th></tr></thead><tbody>
+        <tr><td>대상회사</td><td>${biz.length ? biz.map(b => b.nm).join(", ") : '<span class="muted">-</span>'}</td></tr>
+        <tr><td>견적 라인</td><td>${c.cnt}건 (매입처·매출처)</td></tr></tbody></table>` : ""}
+    </div>
+    <div class="panel-foot">${sel ? `<span class="muted" style="margin-right:auto;font-size:11px">쓴 적 있는 거래처는 삭제 대신 사용중지</span>` : ""}<button class="btn" onclick="sel=null;isNew=false;render()">닫기</button><button class="btn primary" onclick="ERPUI.toast('저장했습니다 (시안)')">저장</button></div>
+  </aside>`;
+}
+
+function render() {
+  const open = sel || isNew;
+  document.getElementById("main").innerHTML = `
+  <div class="crumb">ERP › 기준정보 › 거래처 관리</div>
+  <div class="page-head">
+    <div><h1>거래처 관리</h1><div class="desc">사업의 대상회사와 견적 라인의 매입처·매출처를 모두 거래처로 관리합니다.</div></div>
+    <div class="actions"><button class="btn" onclick="ERPUI.toast('시안: 엑셀 파일은 생성되지 않습니다')">엑셀 다운로드</button><button class="btn primary" onclick="sel=null;isNew=true;render()">+ 거래처 등록</button></div>
+  </div>
+  <div class="filters">
+    <label>사용처 <select class="sel" style="width:110px"><option>전체</option><option>대상회사</option><option>매입처</option><option>매출처</option></select></label>
+    <label>사용여부 <select class="sel" style="width:90px"><option>사용</option><option>중지</option><option>전체</option></select></label>
+    <label class="grow">검색 <input class="inp" placeholder="거래처명 · 사업자등록번호 · 담당자" style="width:260px"></label>
+    <button class="btn">조회</button>
+  </div>
+  <div class="${open ? "split wide" : ""}">
+    <section class="panel">
+      <div class="panel-head"><h2>거래처 목록 <small>${E.customers.length}곳</small></h2></div>
+      <table class="grid">
+        <thead><tr><th>거래처코드</th><th>거래처명</th><th>사업자등록번호</th><th>대표자</th>${open ? "" : "<th>업태 · 종목</th><th>대표 전화</th>"}<th>담당자</th><th>사용처</th><th>사용</th></tr></thead>
+        <tbody>${E.customers.map(c => `<tr class="clickable ${c.cd === sel ? "sel-row" : ""}" onclick="sel='${c.cd}';isNew=false;render()" style="${c.use === "N" ? "color:var(--muted)" : ""}">
+          <td class="mono">${c.cd}</td><td><b>${c.nm}</b></td><td class="mono">${c.brn}</td><td>${c.ceo}</td>
+          ${open ? "" : `<td>${c.type} · ${c.item}</td><td class="mono">${c.tel}</td>`}<td style="white-space:nowrap">${c.contact}</td>
+          <td style="white-space:nowrap">${c.roles.map(r => `<span class="badge ${r === "대상회사" ? "ty-arch" : "ty-com"}" style="margin-right:3px">${r}</span>`).join("")}</td>
+          <td>${c.use === "Y" ? "사용" : '<span class="badge st-draft">중지</span>'}</td></tr>`).join("")}</tbody>
+      </table>
+      <div class="footnote" style="padding:0 16px 14px">사용처 표시는 실제 사용 이력(사업·견적 라인)에서 계산합니다. 한 회사가 매입처이자 매출처일 수 있습니다.</div>
+    </section>
+    ${open ? detail() : ""}
+  </div>`;
+}
+render();
+</script>
+<a class="preview-back" href="../index.html" style="position:fixed;left:16px;bottom:16px;z-index:9999;padding:8px 14px;background:#111;color:#fff;font:500 13px/1 Pretendard,system-ui,sans-serif;text-decoration:none;border:1px solid #fff;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25)">← 시안 목록</a>
+</body>
+</html>

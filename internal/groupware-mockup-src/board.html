@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게시판 · 엠아이웍스 그룹웨어</title>
+<link rel="stylesheet" href="assets/app.css"><link rel="stylesheet" href="assets/gw.css">
+</head>
+<body>
+<script src="assets/gwdata.js"></script>
+<script src="assets/gw.js"></script>
+<script>
+const ok = GWUI.shell("board");
+const G = GW, me = GWUI.me, role = GWUI.role(), qs = GWUI.qs;
+let tab = qs.get("tab") === "perf" ? "perf" : "notice";
+let cur = qs.get("id") ? +qs.get("id") : (tab === "notice" && !qs.get("list") ? 41 : null);
+let cat = "전체";
+let confirmed = false;
+const canNotice = role === "admin", canPerf = role === "admin" || role === "leader";
+
+function notices() {
+  const L = [...G.notices].sort((a, b) => (b.pin - a.pin) || b.id - a.id);
+  const n = G.notices.find(x => x.id === cur);
+  const unconf = ["김민수", "최유진", "문가온", "한소희"];
+  return `<div class="${n ? "split wide" : ""} nt-wrap"><section class="panel nt-list"><div class="panel-head"><h2>전사 공지 <small>고정 최대 5 · 필독은 확인 기록</small></h2>${canNotice ? '<button class="btn sm primary pc-item" data-write>✎ 공지 작성</button>' : ""}</div>
+    <ul class="list">${L.map(x => `<li class="clickable ${x.id === cur ? "on" : ""} ${x.id === 41 && !confirmed ? "unread" : ""}" data-id="${x.id}">${x.pin ? '<span class="pin">고정</span>' : ""}${x.must ? '<span class="must">필독</span>' : ""}
+      <span class="t">${x.title}<span class="path">${G.user(x.by).nm} · ${G.dot(x.at)}${x.period ? " · 게시 " + x.period : ""}</span></span><span class="m">${x.must ? `확인 ${x.reads}/${x.total}` : `읽음 ${x.reads}`}</span></li>`).join("")}</ul></section>
+    ${n ? `<aside class="drawer nt-detail"><div class="panel-head"><h2>${n.must ? "필독 공지" : "공지"}</h2><button class="close" data-close>×</button></div>
+      <div class="panel-body"><div style="display:flex;gap:6px;margin-bottom:6px">${n.pin ? '<span class="pin">고정</span>' : ""}${n.must ? '<span class="must">필독</span>' : ""}${n.popup ? '<span class="chip">메인 팝업</span>' : ""}</div>
+        <h3 style="font-size:16px;line-height:1.4">${n.title}</h3><div class="muted" style="font-size:11.5px;margin:4px 0 12px">${G.user(n.by).nm} · ${G.dot(n.at)} · 게시 기간 ${n.period || "상시"}</div>
+        <div style="font-size:13px;line-height:1.75">${n.id === 41 ? "근로기준법 제61조에 따라 연차 사용을 촉진합니다.<br>2026년 잔여 연차가 있는 분은 <b>12.18(금)까지</b> 사용 계획을 휴가 화면에서 신청해 주세요.<br>미사용 연차는 12.31 소멸되며 이월하지 않습니다." : "공지 본문 예시입니다."}</div>
+        <div style="margin-top:10px"><span class="chip">📎 연차촉진_안내문.pdf</span></div>
+        ${n.must ? `<div class="must-box">${confirmed || me.id === "E21004" ? `<b style="color:var(--ok)">✓ 확인했습니다</b> <span class="muted">12.11 ${confirmed ? "11:02" : "09:00"}</span>` : `<span>필독 공지입니다. 내용을 확인했으면 눌러 주세요.</span><button class="btn primary" data-confirm>확인했습니다</button>`}</div>` : ""}
+        ${canNotice && n.must ? `<h3 class="sec-h">미확인자 ${n.total - n.reads}명</h3><div class="read-list">${unconf.map(x => `<span class="n">${x}</span>`).join("")}</div><button class="btn sm" style="margin-top:8px" data-remind>재알림 보내기</button>` : ""}
+        <div class="hint" style="margin-top:12px">공지는 댓글·좋아요 없음 · 열람은 정직원·계약직원 (외부직원 1차 불가)</div></div></aside>` : ""}</div>`;
+}
+function perf() {
+  const cats = ["전체", "수주", "완료", "수상", "작업 사례"];
+  const L = G.perf.filter(p => cat === "전체" || p.cat === cat);
+  const p = G.perf.find(x => x.id === cur);
+  return `<div class="filters"><span class="seg-tabs">${cats.map(c => `<button data-cat="${c}" class="${cat === c ? "on" : ""}">${c}</button>`).join("")}</span><span class="grow"></span>${canPerf ? '<button class="btn sm primary pc-item" data-write>✎ 실적 등록</button>' : ""}</div>
+    <div class="${p ? "split wide" : ""}"><div class="gallery">${L.map(x => `<div class="gcard clickable" data-id="${x.id}"><div class="gimg g${x.tone}"><span class="cat">${x.cat}</span>${x.cust || ""}</div>
+      <div class="gbody"><b>${x.title}</b><div class="m">${G.dot(x.at)} · ${G.user(x.by).nm}${x.pj ? " · " + x.pj : ""}</div></div>
+      <div class="gfoot"><span>♥ ${x.likes}</span><span>💬 ${x.cmts}</span>${x.pf ? '<span class="pf">포트폴리오 후보</span>' : ""}</div></div>`).join("")}</div>
+    ${p ? `<aside class="drawer"><div class="panel-head"><h2>${p.cat}</h2><button class="close" data-close>×</button></div><div class="gimg g${p.tone}" style="border-radius:0"><span class="cat">${p.cat}</span></div>
+      <div class="panel-body"><h3 style="font-size:16px">${p.title}</h3><div class="muted" style="font-size:11.5px;margin:4px 0 12px">${G.user(p.by).nm} · ${G.dot(p.at)}</div>
+      ${p.pj ? `<div class="kv"><div>연결 프로젝트</div><div>${G.project(p.pj).nm}</div><div>사업</div><div>${G.project(p.pj).biz}</div><div>고객사</div><div>${p.cust}</div><div>기간 · 분류</div><div class="mono">${G.dot(G.project(p.pj).s)} ~ ${G.dot(G.project(p.pj).e)} · ${G.project(p.pj).type}</div></div><div class="hint">ERP 연결은 선택 · 금액은 표시하지 않음</div>` : `<div class="muted" style="font-size:12px">ERP 프로젝트 연결 없음</div>`}
+      ${p.pf ? `<div class="notice mgr" style="margin-top:10px"><div>홈페이지 포트폴리오 후보 — 고객사 게시 동의 후 2차에 CMS로 가져오기</div></div>` : ""}
+      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" data-like>♥ 좋아요 ${p.likes}</button><span class="muted" style="font-size:12px;align-self:center">댓글 ${p.cmts}</span></div>
+      <ul class="hist" style="margin-top:12px"><li><b>정다은</b> · 현장 사진 추가 부탁드려요!<div class="when">12.10 18:20</div></li><li><b>강도윤</b> · 수고 많았습니다.<div class="when">12.10 17:02</div></li></ul>
+      <div class="row" style="display:flex;gap:6px"><input class="inp" placeholder="댓글 입력" style="flex:1"><button class="btn sm">등록</button></div></div></aside>` : ""}</div>`;
+}
+function render() {
+  document.getElementById("main").innerHTML = `<div class="crumb">그룹웨어 › 게시판</div>
+  <div class="page-head"><div><h1>게시판</h1><div class="desc">전사 공지(고정·필독·게시 기간) · 회사 실적(갤러리·ERP 프로젝트 연결)</div></div></div>
+  <div class="panel" style="margin-bottom:14px"><div class="tabs"><button data-tab="notice" class="${tab === "notice" ? "on" : ""}">전사 공지</button><button data-tab="perf" class="${tab === "perf" ? "on" : ""}">회사 실적</button></div></div>
+  ${tab === "notice" ? notices() : perf()}`;
+}
+if (ok) {
+  const main = document.getElementById("main");
+  main.addEventListener("click", e => {
+    const c = s => e.target.closest(s);
+    if (c("[data-tab]")) { tab = c("[data-tab]").dataset.tab; cur = null; return render(); }
+    if (c("[data-cat]")) { cat = c("[data-cat]").dataset.cat; return render(); }
+    if (c("[data-close]")) { cur = null; return render(); }
+    if (c("[data-confirm]")) { confirmed = true; render(); return GWUI.toast("필독 확인을 기록했습니다"); }
+    if (c("[data-remind]")) return GWUI.toast("미확인자 4명에게 재알림을 보냈습니다 (시안)");
+    if (c("[data-like]")) return GWUI.toast("좋아요 (시안)");
+    if (c("[data-write]")) return GWUI.toast(tab === "notice" ? "공지 작성 — 게시 기간·고정·필독·팝업/배너 (PC 전용, 시안)" : "실적 등록 — 대표 이미지·ERP 프로젝트 연결 (PC 전용, 시안)");
+    if (c("[data-id]")) { cur = +c("[data-id]").dataset.id; return render(); }
+  });
+  render();
+}
+</script>
+</body>
+</html>

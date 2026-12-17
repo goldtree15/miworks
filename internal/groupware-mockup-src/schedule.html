@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>일정관리 · 엠아이웍스 그룹웨어</title>
+<link rel="stylesheet" href="assets/app.css"><link rel="stylesheet" href="assets/gw.css">
+</head>
+<body>
+<script src="assets/gwdata.js"></script>
+<script src="assets/gw.js"></script>
+<script>
+const ok = GWUI.shell("schedule");
+const G = GW, me = GWUI.me, role = GWUI.role(), qs = GWUI.qs;
+let pj = qs.get("pj") || "P2026-0022";
+let view = qs.get("view") || "gantt";
+const tasks = G.tasks.map(t => ({ ...t }));
+const canEdit = () => role === "leader" || (role === "staff" && G.project(pj).members[0] === me.id);
+const stOf = t => G.late(t) ? "지연" : t.st;
+const PR = [0, 25, 50, 75, 100];
+
+function header() {
+  const P = G.project(pj), T = tasks.filter(t => t.pj === pj);
+  const w = T.reduce((a, t) => a + G.days(t.s, t.e) + 1, 0), prog = Math.round(T.reduce((a, t) => a + t.pr * (G.days(t.s, t.e) + 1), 0) / w);
+  return `<div class="filters">
+    <label>프로젝트 <select class="sel" id="selPj" style="width:300px">${G.projects.map(p => `<option value="${p.no}" ${p.no === pj ? "selected" : ""}>${p.no} · ${p.nm}</option>`).join("")}</select></label>
+    <span class="muted" style="font-size:12px">${P.biz} · <span class="mono">${G.dot(P.s)} ~ ${G.dot(P.e)}</span> · 분류 ${P.type}${me.kind === "C" ? " · 금액 정보 숨김" : ""}</span>
+    <span class="grow"></span>
+    <span class="prog"><b>전체 진행률 ${prog}%</b><span class="mini-bar" style="width:100px"><i style="width:${prog}%"></i></span></span>
+    <span class="seg-tabs">${[["gantt", "간트"], ["list", "작업 목록"]].map(([k, t]) => `<button data-view="${k}" class="${view === k ? "on" : ""}">${t}</button>`).join("")}</span>
+  </div>
+  <div class="kpis" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+    ${[["전체 작업", T.length, ""], ["진행", T.filter(t => t.st === "진행" && !G.late(t)).length, ""], ["검토요청", T.filter(t => t.st === "검토요청").length, ""], ["지연", T.filter(G.late).length, "alert"], ["완료", T.filter(t => t.st === "완료").length, ""]]
+      .map(([k, v, c]) => `<div class="kpi ${c}"><div class="k">${k}</div><div class="v">${v}<small>건</small></div></div>`).join("")}</div>`;
+}
+
+function gantt() {
+  const P = G.project(pj), T = tasks.filter(t => t.pj === pj);
+  const s0 = T.reduce((a, t) => t.s < a ? t.s : a, P.s), s = s0 < "2026-11-01" ? (pj === "P2026-0018" ? "2026-09-01" : s0) : s0;
+  const e = T.reduce((a, t) => t.e > a ? t.e : a, P.e), total = G.days(s, e) + 1;
+  const pos = d => (G.days(s, d) / total * 100);
+  const weeks = []; for (let d = G.d(s); d <= G.d(e); d.setDate(d.getDate() + 7)) weeks.push(`${d.getMonth() + 1}.${d.getDate()}`);
+  const prods = [...new Set(T.map(t => t.prod))];
+  let left = `<div class="row gh"><span class="tn">작업 (제품·산출물 › 작업)</span><span style="width:62px">작업자</span><span style="width:60px">상태</span></div>`, right = "";
+  prods.forEach(pd => {
+    const ts = T.filter(t => t.prod === pd), ps = ts.reduce((a, t) => t.s < a ? t.s : a, "9999"), pe = ts.reduce((a, t) => t.e > a ? t.e : a, "0000");
+    left += `<div class="row prod"><span class="tn">▾ ${pd}</span></div>`;
+    right += `<div class="row prod"><div class="bar prodbar" style="left:${pos(ps)}%;width:${pos(pe) - pos(ps) + 100 / total}%;top:12px"></div></div>`;
+    ts.forEach(t => {
+      const st = stOf(t), u = G.user(t.w);
+      left += `<div class="row"><span class="tn" style="padding-left:14px">${t.nm}${t.sub.length ? ` <span class="muted" style="font-size:10.5px">+${t.sub.length}</span>` : ""}</span><span style="width:62px;display:flex;gap:4px;align-items:center">${GWUI.avatar(u, 20)}<span style="font-size:11px">${u.nm}</span></span><span style="width:60px"><span class="tst ${st}">${st}</span></span></div>`;
+      right += `<div class="row"><div class="bar ${st === "완료" ? "done" : st === "지연" ? "late" : st === "검토요청" ? "review" : ""}" style="left:${pos(t.s)}%;width:${pos(t.e) - pos(t.s) + 100 / total}%;top:12px" title="${t.nm} ${G.md(t.s)}~${G.md(t.e)} ${t.pr}%"><i style="width:${t.pr}%"></i></div></div>`;
+    });
+  });
+  const tdy = G.TODAY >= s && G.TODAY <= e ? `<div class="todayline" style="left:${pos(G.TODAY)}%"><span>오늘 ${G.md(G.TODAY)}</span></div>` : "";
+  return `<section class="panel"><div class="panel-head"><h2>간트 차트 <small>막대 채움 = 진행률 · 빨강 = 완료예정일 초과(지연)</small></h2>
+      <div class="legend"><span class="u">진행</span><span style="--c:var(--mgr)">검토요청</span><span>완료(초록)</span>${canEdit() ? '<button class="btn sm primary" data-add>+ 작업 추가</button>' : ""}</div></div>
+    <div class="tbl-wrap"><div class="gantt" style="min-width:980px"><div class="left">${left}</div>
+      <div class="tl"><div class="scale gh">${weeks.map(w => `<div>${w}</div>`).join("")}</div><div class="gridlines">${weeks.map(() => "<div></div>").join("")}</div>${tdy}${right}</div></div></div>
+    <div class="panel-body" style="padding:10px 16px"><span class="hint">작업 기간은 프로젝트 기간(${G.dot(P.s)} ~ ${G.dot(P.e)}) 안에서만 · 완료예정일 변경은 사유 필수(이력 저장) · 상태: 대기 → 진행 → 검토요청 → 완료 ${GWUI.fixed()}</span></div></section>`;
+}
+
+function list() {
+  const T = tasks.filter(t => t.pj === pj), P = G.project(pj);
+  const pool = P.members.map(G.user).filter(u => u.kind !== "X");
+  return `<section class="panel"><div class="panel-head"><h2>작업 목록 <small>${T.length}건 · ${canEdit() ? "편집: 프로젝트 담당자·관리담당 팀장" : me.kind === "C" ? "계약직원: 본인 배정 작업의 상태·진행률만" : "본인 배정 작업의 상태·진행률만"}</small></h2>${canEdit() ? '<button class="btn sm primary" data-add>+ 작업 추가</button>' : ""}</div>
+    <div class="tbl-wrap"><table class="grid" style="min-width:1040px"><thead><tr><th>제품·산출물</th><th>작업</th><th>주 작업자</th><th>보조·검토</th><th>시작</th><th>완료예정일</th><th>실제 완료</th><th>상태</th><th>진행률</th><th></th></tr></thead>
+    <tbody>${T.map(t => { const st = stOf(t), mine = t.w === me.id || t.sub.includes(me.id), ed = canEdit(), self = mine && !ed;
+      return `<tr><td class="muted">${t.prod}</td><td><b>${t.nm}</b></td>
+        <td class="${ed ? "edit" : ""}">${ed ? `<select class="sel">${pool.map(u => `<option ${u.id === t.w ? "selected" : ""}>${u.nm}</option>`).join("")}</select>` : G.user(t.w).nm}</td>
+        <td>${t.sub.map(id => `<span class="chip">${G.user(id).nm}${G.user(id).kind === "X" ? " (외부)" : ""}</span>`).join(" ") || '<span class="muted">-</span>'}</td>
+        <td class="mono">${G.md(t.s)}</td><td class="mono ${ed ? "edit" : ""}">${ed ? `<input class="inp mono" value="${G.dot(t.e)}" data-due="${t.id}" style="width:96px">` : G.dot(t.e)}${G.late(t) ? `<span class="path" style="color:var(--over)">+${G.days(t.e, G.TODAY)}일 지연</span>` : ""}</td>
+        <td class="mono">${t.done ? G.md(t.done) : "-"}</td>
+        <td class="${ed || self ? "edit" : ""}">${ed || self ? `<select class="sel" data-st="${t.id}">${["대기", "진행", "검토요청", ...(ed ? ["완료"] : []), "보류"].map(s => `<option ${s === t.st ? "selected" : ""}>${s}</option>`).join("")}</select>` : `<span class="tst ${st}">${st}</span>`}</td>
+        <td class="${ed || self ? "edit" : ""}">${ed || self ? `<select class="sel" data-pr="${t.id}">${PR.map(p => `<option ${p === t.pr ? "selected" : ""}>${p}%</option>`).join("")}</select>` : `<span class="prog"><span class="mini-bar"><i style="width:${t.pr}%"></i></span>${t.pr}%</span>`}</td>
+        <td>${t.st === "검토요청" && role === "leader" ? `<button class="btn sm ok" data-done="${t.id}">검토 → 완료</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div>
+    <div class="panel-body" style="padding:10px 16px"><span class="hint">진행률 0·25·50·75·100 · 상위 작업·프로젝트는 기간 가중 평균 · 작업물은 NAS 경로·외부 링크만 기록 (업로드는 협의 중)</span></div></section>`;
+}
+
+function render() {
+  document.getElementById("main").innerHTML = `<div class="crumb">그룹웨어 › 일정관리</div>
+  <div class="page-head"><div><h1>일정관리</h1><div class="desc">ERP 프로젝트 단위 작업 일정 — 작업자 지정·완료예정일·검토요청·진행률</div></div></div>
+  ${header()}${view === "gantt" ? gantt() : list()}`;
+}
+if (ok) {
+  const main = document.getElementById("main");
+  main.addEventListener("click", e => {
+    const c = s => e.target.closest(s);
+    if (c("[data-view]")) { view = c("[data-view]").dataset.view; return render(); }
+    if (c("[data-add]")) return GWUI.toast("작업 추가 — 프로젝트 기간 밖 날짜는 등록 불가 (시안)");
+    if (c("[data-done]")) { const t = tasks.find(x => x.id === +c("[data-done]").dataset.done); t.st = "완료"; t.pr = 100; t.done = G.TODAY; render(); return GWUI.toast(`${t.nm} — 검토 후 완료 처리했습니다`); }
+  });
+  main.addEventListener("change", e => {
+    const el = e.target;
+    if (el.id === "selPj") { pj = el.value; return render(); }
+    if (el.dataset.st) { const t = tasks.find(x => x.id === +el.dataset.st); t.st = el.value; if (el.value === "검토요청") GWUI.toast("검토요청 — 관리담당 팀장에게 알림 (시안)"); return render(); }
+    if (el.dataset.pr) { const t = tasks.find(x => x.id === +el.dataset.pr); t.pr = parseInt(el.value); return render(); }
+    if (el.dataset.due) return GWUI.toast("완료예정일 변경 — 사유를 입력해야 저장됩니다 (이력 기록)");
+  });
+  render();
+}
+</script>
+</body>
+</html>

@@ -23,6 +23,9 @@ miworks/
 ├─ homepage-app/     Spring Boot 실행 앱 (공개, 포트 8081)
 ├─ office-web/       React SPA (사내, 개발 포트 5173)
 ├─ homepage-web/     React SPA (공개, 개발 포트 5500 · host 127.0.0.1)
+├─ internal/         정적 HTML 시안 원본 (React 앱과 별개, 참고용)
+│  ├─ erp-mockup-src/
+│  └─ groupware-mockup-src/
 ├─ docker/           로컬 PostgreSQL만
 └─ README.md
 ```
@@ -30,6 +33,7 @@ miworks/
 - Flyway SQL: `common/src/main/resources/db/migration/`
 - **office-app**만 기동 시 Flyway 마이그레이션 실행
 - **homepage-app**은 Flyway 비활성 (`spring.flyway.enabled=false`)
+- `internal/*-mockup-src/`는 고객 시연용 정적 프로토타입 원본이다. 브라우저로 `index.html`을 열면 되고, 프로덕션 React(`office-web` 등)와는 분리되어 있다.
 
 ## 사전 준비
 

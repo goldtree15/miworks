@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>전자세금계산서 · miworks ERP</title><link rel="stylesheet" href="assets/app.css"></head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+if (ERPUI.shell("tax-invoice") !== false) {
+const E = ERP;
+let tab = "list";
+let dirF = "all";
+let issueOpen = false;
+
+function stBadge(s) {
+  if (s === "국세청 전송완료") return `<span class="badge st-insp">${s}</span>`;
+  if (s === "발행 실패") return `<span class="badge st-suppl">${s}</span>`;
+  if (s === "조회·수집") return `<span class="badge mgr-only">${s}</span>`;
+  return `<span class="badge st-draft">${s}</span>`;
+}
+
+function list() {
+  return E.taxInvoices.filter(t => dirF === "all" || t.dir === dirF);
+}
+
+function render() {
+  const rows = list();
+  document.getElementById("main").innerHTML = `
+  <div class="crumb">ERP › 관리팀 › 전자세금계산서</div>
+  <div class="page-head">
+    <div><h1>홈택스 전자세금계산서</h1><div class="desc">발급 요청·상태 조회·매입 수집 스텁. <b>세금신고 분류</b> 화면과 별개입니다. ASP(팝빌·바로빌 등) 연동 전 화면 시안.</div></div>
+    <div class="actions">
+      <button class="btn" onclick="ERPUI.toast('시안: 매입 세금계산서 수집 API 없음')">매입 수집</button>
+      <button class="btn primary" data-issue>+ 매출 발급</button>
+    </div>
+  </div>
+  <div class="notice warn" style="margin-bottom:14px"><b>스텁</b> — 실제 국세청 전송·인증서·ASP 호출은 없습니다. 공동인증서·ASP 가입은 고객 선행. 납품 범위: 발급·조회 UX와 이력·오류 표시.</div>
+  <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kpi"><div class="k">이번 달 발급</div><div class="v">${E.taxInvoices.filter(t => t.issue.startsWith("2026-12")).length}<small>건</small></div></div>
+    <div class="kpi dark"><div class="k">전송완료</div><div class="v">${E.taxInvoices.filter(t => t.status === "국세청 전송완료").length}<small>건</small></div></div>
+    <div class="kpi alert"><div class="k">발행 실패</div><div class="v">${E.taxInvoices.filter(t => t.status === "발행 실패").length}<small>건</small></div></div>
+    <div class="kpi"><div class="k">매입 수집</div><div class="v">${E.taxInvoices.filter(t => t.dir === "매입").length}<small>건</small></div></div>
+  </div>
+  <section class="panel">
+    <div class="tabs">
+      <button class="${tab === "list" ? "on" : ""}" data-tab="list">발급·조회 목록</button>
+      <button class="${tab === "stub" ? "on" : ""}" data-tab="stub">연동 안내</button>
+    </div>
+    ${tab === "list" ? `
+    <div class="filters" style="border:0;border-radius:0;margin:0;border-bottom:1px solid var(--line)">
+      <label>구분 <select class="sel" id="f-dir" style="width:100px">
+        <option value="all" ${dirF === "all" ? "selected" : ""}>전체</option>
+        <option value="매출" ${dirF === "매출" ? "selected" : ""}>매출</option>
+        <option value="매입" ${dirF === "매입" ? "selected" : ""}>매입</option>
+      </select></label>
+      <label>기간 <input class="inp mono" value="2026.10.01" style="width:100px"> ~ <input class="inp mono" value="2026.12.31" style="width:100px"></label>
+      <label>상태 <select class="sel" style="width:140px"><option>전체</option><option>국세청 전송완료</option><option>발행 실패</option><option>조회·수집</option></select></label>
+      <label class="grow">검색 <input class="inp" placeholder="계산서번호 · 프로젝트 · 거래처" style="width:240px"></label>
+      <button class="btn">조회</button>
+    </div>
+    <div class="tbl-wrap"><table class="grid">
+      <thead><tr><th>계산서번호</th><th>구분</th><th>프로젝트</th><th>거래처</th><th>사업자번호</th><th class="num">공급가액</th><th class="num">부가세</th><th>작성일</th><th>상태</th><th>국세청 승인번호</th><th></th></tr></thead>
+      <tbody>${rows.map(t => {
+        const p = E.projects.find(x => x.no === t.pno);
+        const c = E.cust(t.cust);
+        return `<tr>
+          <td class="mono">${t.no}</td>
+          <td><span class="badge ${t.dir === "매출" ? "kind-s" : "kind-p"}">${t.dir}</span></td>
+          <td>${p ? p.nm : t.pno}<span class="path">${t.pno}</span></td>
+          <td>${c.nm}</td>
+          <td class="mono">${t.brn}</td>
+          <td class="num">${E.won(t.supply)}</td>
+          <td class="num">${E.won(t.vat)}</td>
+          <td class="mono">${E.dot(t.issue)}</td>
+          <td>${stBadge(t.status)}</td>
+          <td class="mono">${t.nts || '<span class="muted">—</span>'}</td>
+          <td style="white-space:nowrap">
+            <button class="btn sm" onclick="ERPUI.toast('시안: 상세·국세청 상태 조회 없음')">조회</button>
+            ${t.status === "발행 실패" ? `<button class="btn sm primary" onclick="ERPUI.toast('시안: 재발행 요청 없음')">재발행</button>` : ""}
+          </td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table></div>` : ""}
+    ${tab === "stub" ? `
+    <div class="panel-body">
+      <div class="form-grid" style="grid-template-columns:160px 1fr;max-width:720px">
+        <label>연동 방식</label><div>ASP API (팝빌·바로빌 등) → 홈택스 전송 ${E.tbd("ASP 선정")}</div>
+        <label>인증서</label><div>전자세금계산서용 공동·보안 인증서 (고객 발급·갱신)</div>
+        <label>매출 발급</label><div>견적·전표 연결 → 공급가·부가세·거래처 → 발행 요청 → 상태 폴링</div>
+        <label>매입 조회</label><div>기간별 매입 세금계산서 수집 → 견적 라인·전표 매칭(합의 시)</div>
+        <label>권한·감사</label><div>관리팀·관리자 · 발급·다운로드는 감사 로그(DOWNLOAD)</div>
+        <label>세금신고 분류</label><div><a class="link" href="tax.html">세금신고 분류</a>는 일반/건축 집계용이며 이 화면과 분리됩니다.</div>
+      </div>
+    </div>` : ""}
+  </section>
+  ${issueOpen ? `<div class="modal-bg show">
+    <div class="modal" style="width:640px">
+      <div class="panel-head"><h2>매출 전자세금계산서 발급</h2><button class="close" data-close>×</button></div>
+      <div class="panel-body">
+        <div class="notice info" style="margin-bottom:12px">시안 스텁 — ASP 호출 없이 폼만 표시합니다.</div>
+        <div class="form-grid">
+          <label>프로젝트<span class="req">*</span></label>
+          <select class="sel"><option>P2026-0010 · 리빙페어 부스 시공</option><option>P2026-0011 · 리빙페어 그래픽·인쇄</option></select>
+          <label>공급받는 자</label><input class="inp" value="서울리빙페어 조직위(예시)" readonly>
+          <label>사업자등록번호</label><input class="inp mono" value="000-00-00105" readonly>
+          <label>공급가액</label><input class="inp num" value="50,000,000">
+          <label>부가세</label><input class="inp num" value="5,000,000">
+          <label>작성일자</label><input class="inp mono" value="2026-12-12">
+          <label class="top">비고</label><textarea class="inp" rows="2" placeholder="국세청 비고"></textarea>
+        </div>
+      </div>
+      <div class="panel-foot"><button class="btn" data-close>취소</button><button class="btn primary" data-issue-ok>발급 요청 (시안)</button></div>
+    </div>
+  </div>` : ""}
+  <div class="footnote">· 금액은 시연용 SAMPLE. · 홈택스 직접 연동보다 ASP 경유가 일반적입니다.</div>`;
+}
+
+document.getElementById("main").addEventListener("click", e => {
+  const t = e.target.closest("[data-tab]");
+  if (t) { tab = t.dataset.tab; issueOpen = false; render(); return; }
+  if (e.target.closest("[data-issue]")) { issueOpen = true; render(); return; }
+  if (e.target.closest("[data-close]")) { issueOpen = false; render(); return; }
+  if (e.target.closest("[data-issue-ok]")) { ERPUI.toast("발급 요청을 접수했습니다 (시안 · 국세청 미전송)"); issueOpen = false; render(); return; }
+});
+document.getElementById("main").addEventListener("change", e => {
+  if (e.target.id === "f-dir") { dirF = e.target.value; render(); }
+});
+render();
+}
+</script>
+<a class="preview-back" href="../index.html" style="position:fixed;left:16px;bottom:16px;z-index:9999;padding:8px 14px;background:#111;color:#fff;font:500 13px/1 Pretendard,system-ui,sans-serif;text-decoration:none;border:1px solid #fff;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25)">← 시안 목록</a>
+</body>
+</html>
