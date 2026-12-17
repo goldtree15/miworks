@@ -33,6 +33,6 @@ CREATE TABLE tb_cm_code_d (
 
 CREATE INDEX ix_cm_code_d_group ON tb_cm_code_d (group_cd);
 
-COMMENT ON TABLE tb_cm_code_m IS '공통코드 그룹 마스터';
+COMMENT ON TABLE tb_cm_code_m IS '공통코드 그룹 마스터. 여부=YN_CD(구칭 YN 폐기), 시스템=SYS_CD. USE_YN·MODULE_TP 등 컬럼별 그룹 금지';
 COMMENT ON TABLE tb_cm_code_d IS '공통코드 상세';
 COMMENT ON COLUMN tb_cm_code_d.code_desc IS '코드 부가 설명. NULL 허용. code_nm과 구분';
