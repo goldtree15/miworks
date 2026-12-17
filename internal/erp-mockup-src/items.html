@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>매입·매출 항목 코드 · miworks ERP</title><link rel="stylesheet" href="assets/app.css">
+<style>
+  .switch { display: inline-block; width: 30px; height: 17px; border-radius: 9px; background: #d6d6d6; position: relative; vertical-align: middle; cursor: pointer; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: .15s; }
+  .switch.on { background: var(--mgr); }
+  .switch.on::after { left: 15px; }
+  .switch.use.on { background: var(--ink); }
+  tr.unused td { color: var(--muted); }
+  .up-ok { color: var(--ok); font-weight: 600; }
+  .up-err { color: var(--over); font-weight: 600; }
+</style></head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+ERPUI.shell("items");
+const E = ERP, role = ERPUI.role();
+let kind = "매입", node = null, upload = ERPUI.qs.get("upload") === "1";
+
+function treeHtml() {
+  const all = E.items.filter(i => i.kind === kind);
+  let h = `<div class="node l1 ${!node ? "on" : ""}" onclick="node=null;render()"><span class="tw">▾</span>${kind} 전체<span class="cnt muted">${all.length}</span></div>`;
+  E.tree[kind].forEach(([l, ms]) => {
+    h += `<div class="node l1 ${node === l ? "on" : ""}" onclick="node='${l}';render()" style="padding-left:24px"><span class="tw">▾</span><span class="lv">대</span>${l}<span class="cnt muted">${all.filter(i => i.l === l).length}</span></div>`;
+    ms.forEach(([m, ss]) => {
+      h += `<div class="node l2 ${node === l + "/" + m ? "on" : ""}" onclick="node='${l}/${m}';render()"><span class="tw">▾</span><span class="lv">중</span>${m}</div>`;
+      ss.forEach(([s, its]) => { h += `<div class="node l3 ${node === l + "/" + m + "/" + s ? "on" : ""}" onclick="node='${l}/${m}/${s}';render()"><span class="tw"></span><span class="lv">소</span>${s}<span class="cnt muted">${its.length}</span></div>`; });
+    });
+  });
+  return h;
+}
+
+function uploadPanel() {
+  if (!upload) return "";
+  const rows = [
+    ["매입", "운영비", "인력", "운영 인력", "P-0402", "현장 연출 인력", "일반", "N", "일", "180,000", "과세", "ok", "신규"],
+    ["매입", "제작비", "집기·목공", "목공 제작", "P-0213", "패브릭 월 제작", "공통", "N", "㎡", "62,000", "과세", "ok", "신규"],
+    ["매입", "공사비", "인테리어 공사", "마감 공사", "P-0304", "바닥 마감공사", "건축", "N", "㎡", "48,000", "과세", "ok", "신규"],
+    ["매입", "관리비", "일반관리", "관리비", "P-0503", "프로젝트 예비비", "공통", "Y", "식", "", "불공제", "ok", "신규"],
+    ["매입", "제작비", "인쇄·출력", "출력물", "P-0201", "대형 출력(실사)", "공통", "N", "㎡", "47,000", "과세", "warn", "기존 코드 — 기본단가 변경"],
+    ["매입", "운영비", "물류", "운송", "P-0413", "퀵 배송", "공통", "N", "건", "35,000", "과세", "err", "중분류 ‘물류’ 없음 (물류·설치?)"],
+    ["매출", "용역 매출", "디자인 용역", "그래픽", "S-0103", "패키지 디자인", "", "N", "식", "", "과세", "err", "적용유형 필수"],
+  ];
+  return `<section class="panel" style="border-color:var(--ink)">
+    <div class="panel-head"><h2>엑셀 일괄 등록 — 미리보기 <small>miworks_항목코드_2026-12.xlsx · 7행</small></h2>
+      <div class="actions"><span class="up-ok">정상 4</span><span style="color:var(--soon);font-weight:600">변경 1</span><span class="up-err">오류 2</span>
+        <button class="btn sm" onclick="upload=false;render()">취소</button><button class="btn sm primary" onclick="ERPUI.toast('정상·변경 5행을 등록했습니다 (시안)');upload=false;render()">오류 제외 5행 등록</button></div></div>
+    <table class="grid"><thead><tr><th>행</th><th>구분</th><th>대분류</th><th>중분류</th><th>소분류</th><th>항목코드</th><th>항목명</th><th>적용유형</th><th>전용</th><th>단위</th><th class="num">기본단가</th><th>부가세</th><th>검증 결과</th></tr></thead>
+    <tbody>${rows.map((r, i) => `<tr style="${r[11] === "err" ? "background:var(--over-bg)" : r[11] === "warn" ? "background:var(--soon-bg)" : ""}"><td class="muted">${i + 2}</td>${r.slice(0, 4).map(x => `<td>${x}</td>`).join("")}<td><span class="code">${r[4]}</span></td><td>${r[5]}</td><td>${r[6] ? E.badgeTy(r[6]) : '<span class="up-err">(빈칸)</span>'}</td><td>${r[7]}</td><td>${r[8]}</td><td class="num">${r[9]}</td><td>${r[10]}</td>
+      <td class="${r[11] === "ok" ? "up-ok" : r[11] === "err" ? "up-err" : ""}" style="${r[11] === "warn" ? "color:var(--soon);font-weight:600" : ""}">${r[11] === "ok" ? "✓ " : r[11] === "err" ? "⚠ " : "△ "}${r[12]}</td></tr>`).join("")}</tbody></table>
+    <div class="panel-body" style="padding:10px 16px" class="muted"><span class="muted">양식 열: 구분 · 대분류 · 중분류 · 소분류 · 항목코드 · 항목명 · 적용유형(일반/건축/공통) · 관리담당 전용(Y/N) · 단위 · 기본단가 · 부가세 구분 · 계정과목 · 비고. 항목 목록은 엠아이웍스가 제공 예정입니다.</span></div>
+  </section>`;
+}
+
+function render() {
+  const list = E.items.filter(i => i.kind === kind && (!node || [i.l, i.l + "/" + i.m, i.l + "/" + i.m + "/" + i.s].includes(node)));
+  document.getElementById("main").innerHTML = `
+  <div class="crumb">ERP › 기준정보 › 매입·매출 항목 코드</div>
+  <div class="page-head">
+    <div><h1>매입·매출 항목 코드</h1><div class="desc">구분(매입·매출) › 대 › 중 › 소분류 › 항목. 견적 라인은 이 코드에서만 선택합니다. 항목 목록은 엠아이웍스 제공 예정 — 아래는 예시 데이터입니다.</div></div>
+    <div class="actions"><button class="btn" onclick="ERPUI.toast('시안: 양식 파일은 생성되지 않습니다')">엑셀 양식 받기</button><button class="btn" onclick="upload=true;render()">⤒ 엑셀 일괄 등록</button><button class="btn">+ 분류 추가</button><button class="btn primary">+ 항목 등록</button></div>
+  </div>
+  <div style="display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start">
+    <section class="panel">
+      <div class="tabs" style="padding:0 8px">${["매입", "매출"].map(k => `<button class="${kind === k ? "on" : ""}" onclick="kind='${k}';node=null;render()">${k} 분류</button>`).join("")}</div>
+      <div class="tree">${treeHtml()}</div>
+      <div style="padding:10px 14px;border-top:1px solid var(--line);font-size:11px" class="muted">1차 분류(매입·매출)가 대분류를 대체하는지 ${E.tbd()}</div>
+    </section>
+    <div>
+      <div class="filters" style="margin-bottom:10px">
+        <label>적용유형 <select class="sel" style="width:90px"><option>전체</option><option>일반</option><option>건축</option><option>공통</option></select></label>
+        <label><input type="checkbox" style="accent-color:var(--mgr)"> 관리담당 전용만</label>
+        <label>사용여부 <select class="sel" style="width:90px"><option>전체</option><option>사용</option><option>중지</option></select></label>
+        <label class="grow">검색 <input class="inp" placeholder="코드 · 항목명" style="width:180px"></label>
+        <span class="muted">항목코드 번호 체계 ${E.tbd("예: P-0101 · 협의 중")}</span>
+      </div>
+      <section class="panel">
+        <div class="panel-head"><h2>${kind} 항목 <small>${node ? node.replaceAll("/", " › ") : "전체"} · ${list.length}개</small></h2>
+          <span class="muted" style="font-size:11px">쓴 적 있는 항목은 삭제 대신 사용중지</span></div>
+        <div class="tbl-wrap"><table class="grid">
+          <thead><tr><th>항목코드</th><th>항목명</th><th>분류 (대 › 중 › 소)</th><th>적용유형</th><th>관리담당 전용</th><th>단위</th><th class="num">기본단가</th><th>부가세</th><th>계정과목 ${E.tbd()}</th><th>사용</th><th></th></tr></thead>
+          <tbody>${list.map(i => `<tr class="${i.use === "N" ? "unused" : ""}"><td><span class="code">${i.cd}</span></td><td style="white-space:nowrap"><b>${i.nm}</b></td>
+            <td class="muted" style="white-space:nowrap;font-size:11.5px">${i.l} › ${i.m} › ${i.s}</td><td>${E.badgeTy(i.apply)}</td>
+            <td><span class="switch ${i.mgr === "Y" ? "on" : ""}" onclick="this.classList.toggle('on')"></span> ${i.mgr === "Y" ? '<span class="badge mgr-only">팀장만 입력</span>' : ""}</td>
+            <td>${i.unit}</td><td class="num">${i.price ? E.won(i.price) : '<span class="muted">-</span>'}</td><td>${i.vat}</td><td>${i.acct}</td>
+            <td><span class="switch use ${i.use === "Y" ? "on" : ""}" onclick="this.classList.toggle('on')"></span></td><td><button class="btn sm">수정</button></td></tr>`).join("")}</tbody>
+        </table></div>
+      </section>
+      <div style="margin-top:14px">${uploadPanel()}</div>
+    </div>
+  </div>`;
+}
+render();
+</script>
+<a class="preview-back" href="../index.html" style="position:fixed;left:16px;bottom:16px;z-index:9999;padding:8px 14px;background:#111;color:#fff;font:500 13px/1 Pretendard,system-ui,sans-serif;text-decoration:none;border:1px solid #fff;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25)">← 시안 목록</a>
+</body>
+</html>

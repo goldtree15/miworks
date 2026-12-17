@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>일반/건축 매출 분석 · miworks ERP</title><link rel="stylesheet" href="assets/app.css">
+<style>
+  .vbars { display: flex; align-items: flex-end; gap: 22px; height: 170px; padding: 18px 20px 0; }
+  .vbars .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .vbars .bar { width: 46px; border: 1px solid var(--ink); border-radius: 3px 3px 0 0; display: flex; flex-direction: column-reverse; overflow: hidden; }
+  .vbars .bar i { display: block; }
+  .vbars .bar .a { background: var(--ink); }
+  .vbars .bar .g { background: #fff; }
+  .vbars .val { font-size: 12px; font-weight: 700; }
+  .vbars .lbl { font-size: 11.5px; color: var(--muted); padding: 6px 0 12px; border-top: 1px solid var(--line); width: 100%; text-align: center; }
+  .vbars .col.cur .lbl { color: var(--ink); font-weight: 700; }
+  tr.sub td { background: #fafafa; font-size: 11.5px; color: var(--ink-2); }
+  tr.sub td:first-child { padding-left: 28px; }
+  .tw { display: inline-block; width: 12px; color: var(--muted); }
+</style></head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+if (ERPUI.shell("construction") !== false) {
+const E = ERP;
+let per = "custom", onlyInsp = false, basis = "biz", rs = "2026-12-01", re = "2026-12-31";
+const open = new Set(["B2026-0007"]);
+
+function rows(ps) {
+  const done = basis === "tax" || onlyInsp;
+  return E.businesses.map(b => ({ b, ps: ps.filter(p => p.biz === b.no && (!done || p.st === "검수완료")) }))
+    .filter(x => x.ps.length).map(x => ({ ...x, m: E.mix(x.ps) })).sort((a, b) => b.m.arch - a.m.arch || b.m.total - a.m.total);
+}
+
+function render() {
+  if (per !== "custom") { rs = E.periods[per].s; re = E.periods[per].e; }
+  const done = basis === "tax" ? true : onlyInsp;
+  const ps = E.inRange(rs, re, basis), all = E.mix(ps, done), list = rows(ps), P = { nm: per === "custom" ? "검색 기간" : E.periods[per].nm, sub: E.dot(rs) + " ~ " + E.dot(re) };
+  const inB = E.businesses.filter(b => E.overlaps(b, rs, re)), cntB = inB.filter(b => E.doneIn(b, rs, re)), unB = inB.filter(b => !E.doneIn(b, rs, re));
+  const noTax = E.projects.filter(p => p.st === "검수완료" && !p.taxDate);
+  const rule = basis === "biz"
+    ? `<b>사업일자 기준</b> 사업은 완료 후 대금을 받으므로, <b>완료일(사업 종료일)이 검색 기간 안</b>인 사업만 금액을 <b>전액</b> 합산합니다 (기간 안분 없음, 중복 없음).<br>
+       조회 대상은 사업 기간이 검색 기간과 겹치는 사업이며(<span class="mono">사업 시작일 ≤ 검색 종료일</span> 그리고 <span class="mono">사업 종료일 ≥ 검색 시작일</span>), 기간 안에 완료되지 않은 사업은 <span class="uncounted">완료일 기간 외(미집계)</span>로 표시합니다.<br>
+       집계 ${cntB.length}건 · 미집계 ${unB.length}건${unB.length ? " (" + unB.map(b => `${b.nm} 완료 ${E.dot(b.e)}`).join(", ") + ")" : ""}`
+    : `<b>신고일자 기준</b> 관리팀이 세금신고 후 견적서에 입력한 <b>세금신고일자</b>가 검색 기간 안인 견적만 집계합니다 (신고된 견적이므로 완료건만). 세금신고일자 미입력 검수완료 ${noTax.length}건은 제외됩니다.`;
+  const quarters = [["1분기", "2026-01-01", "2026-03-31"], ["2분기", "2026-04-01", "2026-06-30"], ["3분기", "2026-07-01", "2026-09-30"], ["4분기", "2026-10-01", "2026-12-31"]]
+    .map(([nm, s, e]) => ({ nm, s, e, m: E.mix(E.inRange(s, e, basis), done) }));
+  const qmax = Math.max(...quarters.map(q => q.m.total), 1);
+  document.getElementById("main").innerHTML = `
+  <div class="crumb">ERP › 리포트 › 일반/건축 매출 분석</div>
+  <div class="page-head">
+    <div><h1>일반/건축 매출 분석</h1><div class="desc">사업 전체 매출 중 건축 부분의 금액과 비율. 분류는 프로젝트 단위(일반/건축), 금액은 견적서 매출 공급가액입니다.</div></div>
+    <div class="actions"><button class="btn primary" id="btnExcel">⤓ 엑셀 다운로드</button></div>
+  </div>
+  <div class="filters">
+    <label>기간 <select class="sel" id="selPer" style="width:150px">${Object.entries(E.periods).map(([k, v]) => `<option value="${k}" ${k === per ? "selected" : ""}>${v.nm} (${v.sub})</option>`).join("")}<option value="custom" ${per === "custom" ? "selected" : ""}>직접 입력</option></select>
+      <input class="inp mono" id="inpS" value="${E.dot(rs)}" style="width:100px"> ~ <input class="inp mono" id="inpE" value="${E.dot(re)}" style="width:100px"></label>
+    <label>기준일 <span class="seg-tabs">${[["biz", "사업일자"], ["tax", "신고일자"]].map(([v, t]) => `<button data-date="${v}" class="${basis === v ? "on" : ""}">${t}</button>`).join("")}</span></label>
+    <label>집계 범위 <span class="seg-tabs">${[[true, "완료건만"], [false, "진행 중 포함"]].map(([v, t]) => `<button data-done="${v}" class="${done === v ? "on" : ""}" ${basis === "tax" ? "disabled" : ""}>${t}</button>`).join("")}</span></label>
+    <span>${E.fixed("분류 · 집계 범위 · 기준일 확정")}</span>
+    <span class="grow"></span>
+    <label>대상회사 <select class="sel" style="width:170px"><option>전체</option>${E.customers.filter(c => c.roles.includes("대상회사")).map(c => `<option>${c.nm}</option>`).join("")}</select></label>
+  </div>
+  <div class="notice info" style="margin:-4px 0 14px"><div>${rule}</div></div>
+
+  <div class="kpis" style="grid-template-columns:1.25fr 1fr 1fr 1fr 1fr">
+    <div class="kpi" style="display:flex;gap:14px;align-items:center;padding:10px 16px">${E.donut(all.ratio, 96)}<div><div class="k">건축 매출 비율</div><div class="v">${E.pct(all.ratio)}</div><div class="s">${P.sub} · ${basis === "tax" ? "신고일자" : "사업일자"} · ${done ? "완료건만" : "진행 중 포함"}</div></div></div>
+    <div class="kpi"><div class="k">전사 매출 합계</div><div class="v">${E.won(all.total)}<small>원</small></div><div class="s">프로젝트 ${all.n}건</div></div>
+    <div class="kpi"><div class="k"><span class="sw gen"></span>일반 매출</div><div class="v">${E.won(all.gen)}<small>원</small></div><div class="s">${all.total ? E.pct(100 - all.ratio) : "-"} · ${all.n - all.nArch}건</div></div>
+    <div class="kpi dark"><div class="k"><span class="sw arch" style="border-color:#fff;background:#fff"></span>건축 매출</div><div class="v">${E.won(all.arch)}<small>원</small></div><div class="s">${E.pct(all.ratio)} · ${all.nArch}건</div></div>
+    <div class="kpi"><div class="k">건축 포함 사업</div><div class="v">${list.filter(x => x.m.arch).length}<small>/ ${list.length}개</small></div><div class="s">기간 내 매출이 있는 사업</div></div>
+  </div>
+
+  <div class="grid-3-2" style="grid-template-columns:1.6fr 1fr;margin-bottom:14px">
+    <section class="panel">
+      <div class="panel-head"><h2>사업별 일반/건축 구성 <small>막대 길이 = 사업 매출, 검정 = 건축</small></h2><span class="muted" style="font-size:11px"><span class="sw gen"></span> 일반 &nbsp; <span class="sw arch"></span> 건축</span></div>
+      <div style="padding:8px 0">${list.map(x => {
+        const max = Math.max(...list.map(y => y.m.total));
+        return `<div class="hbar-row"><div><b>${x.b.nm}</b><span class="path">${E.cust(x.b.cust).nm}</span></div>
+          <div><div class="stack" style="width:${x.m.total / max * 100}%">${x.m.arch ? `<span class="arch" style="width:${x.m.ratio}%">${x.m.ratio >= 18 ? E.pct(x.m.ratio) : ""}</span>` : ""}${x.m.gen ? `<span class="gen" style="width:${100 - x.m.ratio}%"></span>` : ""}</div></div>
+          <div class="num"><b>${E.won(x.m.total / 1e6)}</b> 백만원</div></div>`; }).join("") || '<div class="panel-body muted">기간 내 데이터가 없습니다.</div>'}</div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>분기별 건축 비율 <small>2026년 · ${basis === "biz" ? "사업 완료일 기준" : "세금신고일자 기준"}</small></h2></div>
+      <div class="vbars">${quarters.map(q => `<div class="col ${q.e >= E.TODAY && q.s <= E.TODAY ? "cur" : ""}">
+        <div class="val">${q.m.total ? E.pct(q.m.ratio) : "-"}</div>
+        <div class="bar" style="height:${q.m.total / qmax * 110}px;${q.m.total ? "" : "border:0"}"><i class="a" style="height:${q.m.ratio}%"></i><i class="g" style="height:${100 - q.m.ratio}%"></i></div>
+        <div class="lbl">${q.nm}<br><span class="mono">${q.m.total ? E.won(q.m.total / 1e6) + "백만" : "매출 없음"}</span></div></div>`).join("")}</div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>사업별 표 <small>집계 ${list.length}개 사업${basis === "biz" && unB.length ? ` · 미집계 ${unB.length}개` : ""} · 행을 누르면 프로젝트별 내역</small></h2><span class="muted" style="font-size:11px">금액 단위: 원 (공급가액)</span></div>
+    <table class="grid">
+      <thead><tr><th>사업번호</th><th>사업명 · 사업 기간</th><th>대상회사</th><th>프로젝트 (일반 / 건축)</th><th class="num">매출 합계</th><th class="num">일반 매출</th><th class="num">건축 매출</th><th>건축 비율</th><th class="num">전사 건축 중 비중</th></tr></thead>
+      <tbody>${list.map(x => `<tr class="clickable" data-biz="${x.b.no}"><td class="mono"><span class="tw">${open.has(x.b.no) ? "▾" : "▸"}</span>${x.b.no}</td><td><b>${x.b.nm}</b><span class="path">${E.dot(x.b.s)} ~ ${E.dot(x.b.e)}</span></td><td>${E.cust(x.b.cust).nm}</td>
+          <td>${x.m.n - x.m.nArch} / ${x.m.nArch}</td><td class="num"><b>${E.won(x.m.total)}</b></td><td class="num">${E.won(x.m.gen)}</td><td class="num">${E.won(x.m.arch)}</td>
+          <td style="white-space:nowrap">${E.ratioBar(x.m.ratio, 80)} <b>${E.pct(x.m.ratio)}</b></td><td class="num">${all.arch ? E.pct(x.m.arch / all.arch * 100) : "-"}</td></tr>
+          ${open.has(x.b.no) ? x.ps.map(p => `<tr class="sub"><td colspan="2">${p.no} · ${p.nm}</td><td>${E.badgeTy(p.type)}</td><td>${E.badgeSt(p.st)}</td><td class="num">${E.won(p.sales)}</td><td class="num">${p.type === "일반" ? E.won(p.sales) : ""}</td><td class="num">${p.type === "건축" ? E.won(p.sales) : ""}</td><td class="mono">${basis === "tax" ? "신고 " + E.dot(p.taxDate) : "예정 " + E.dot(p.e)}</td><td></td></tr>`).join("") : ""}`).join("")}
+      ${basis === "biz" ? unB.map(b => { const m = E.bizMix(b.no, done); return `<tr class="uncounted-row"><td class="mono"><span class="tw"></span>${b.no}</td><td><b>${b.nm}</b><span class="path">${E.dot(b.s)} ~ ${E.dot(b.e)}</span></td><td>${E.cust(b.cust).nm}</td>
+          <td colspan="5"><span class="uncounted">완료일 기간 외(미집계)</span> 완료 예정 ${E.dot(b.e)} · 참고 매출 ${E.won(m.total)}원 (건축 ${E.pct(m.ratio)})</td><td class="num">-</td></tr>`; }).join("") : ""}
+      </tbody>
+      <tfoot><tr><td colspan="3">합계 (${P.nm})</td><td>${all.n - all.nArch} / ${all.nArch}</td><td class="num">${E.won(all.total)}</td><td class="num">${E.won(all.gen)}</td><td class="num">${E.won(all.arch)}</td><td>${E.ratioBar(all.ratio, 80)} ${E.pct(all.ratio)}</td><td class="num">100.0%</td></tr></tfoot>
+    </table>
+  </section>
+  <div class="footnote">· 사업일자: 완료일(사업 종료일)이 검색 기간 안인 사업의 매출을 전액 집계합니다(안분·중복 없음). 기간과 겹치지만 기간 안에 완료되지 않은 사업은 미집계로 표시만 합니다. 신고일자: 관리팀이 입력한 세금신고일자 기준(검수완료일과 별개). · 완료건 = 검수완료 견적. 진행 중 견적은 금액이 바뀔 수 있습니다. 세금신고용 확정 금액은 ‘세금신고 분류’ 화면(검수완료만)을 기준으로 합니다. · 엑셀: 요약 + 사업별 + 프로젝트별 시트 (예시).</div>`;
+}
+
+const main = document.getElementById("main");
+main.addEventListener("change", e => {
+  if (e.target.id === "selPer") { per = e.target.value; render(); }
+  if (e.target.id === "inpS" || e.target.id === "inpE") {
+    const v = e.target.value.trim().replaceAll(".", "-");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { if (e.target.id === "inpS") rs = v; else re = v; per = "custom"; }
+    render();
+  }
+});
+main.addEventListener("click", e => {
+  if (e.target.closest("#btnExcel")) return ERPUI.toast("시안: 요약·사업별·프로젝트별 시트 엑셀 (실제 파일 없음)");
+  const dt = e.target.closest("[data-date]");
+  if (dt) { basis = dt.dataset.date; return render(); }
+  const dn = e.target.closest("[data-done]");
+  if (dn) { onlyInsp = dn.dataset.done === "true"; return render(); }
+  const r = e.target.closest("tr[data-biz]");
+  if (r) { const k = r.dataset.biz; open.has(k) ? open.delete(k) : open.add(k); render(); }
+});
+render();
+}
+</script>
+<a class="preview-back" href="../index.html" style="position:fixed;left:16px;bottom:16px;z-index:9999;padding:8px 14px;background:#111;color:#fff;font:500 13px/1 Pretendard,system-ui,sans-serif;text-decoration:none;border:1px solid #fff;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25)">← 시안 목록</a>
+</body>
+</html>
