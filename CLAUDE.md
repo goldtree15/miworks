@@ -38,6 +38,11 @@
 - 인터뷰로 의도가 확정되면 목표(Why)와 하지 않을 것(Out of scope)을 `docs/` 아래(예: `docs/intent/<주제>.md`)에 저장하고, 새 세션에서 깔끔하게 구현할 수 있도록 그 자리에서 턴을 멈춘다.
 - 예약 작업·자동 실행 등 사용자가 응답할 수 없는 환경에서는 인터뷰를 하지 않고, 부족한 정보를 막힌 사항으로 보고한다.
 
+## Git 브랜치
+- 운영 `master`(기본), 개발 `develop`. 작업 브랜치(`feature/*`, `claude/*`)는 `develop`에서 만들고 `develop`으로 PR한다.
+- `master`, `develop`에 직접 푸시하지 않는다. 긴급 수정은 `master`에서 `hotfix/*` → `master`, `develop` 모두 반영.
+- 상세: `docs/git-branch-strategy.md`
+
 ## 기준 문서
 - `docs/data-model.md`: 데이터 모델
 - `docs/api/`: OpenAPI 명세
@@ -45,6 +50,7 @@
 - `docs/TODO.md`: 할 일과 완료 기준
 - `docs/handoff.md`: 세션 인수인계
 - `docs/intent/`: 인터뷰로 확정한 의도(Why, Out of scope)
+- `docs/git-branch-strategy.md`: 브랜치 전략
 
 ## 작업 환경
 - 메인 PC(IntelliJ)와 태블릿 원격을 번갈아 쓴다. 상태는 모두 git과 `docs/`에 남긴다.
