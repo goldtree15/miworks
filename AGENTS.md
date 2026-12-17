@@ -15,7 +15,7 @@ Cursor/에이전트용 프로젝트 지침. 상세 스택·역할 분담은 `CLA
 
 ## Flyway 마이그레이션
 - SQL은 `common/src/main/resources/db/migration/` 아래 `table/`(DDL)과 `data/`(초기·기준 데이터 DML)로 나눠 둔다. 한 파일에 섞지 않는다.
-- 버전 번호는 두 폴더를 통틀어 하나의 순번이다(최대 번호 + 1). 적용된 파일은 수정하지 않는다.
+- 버전 번호는 폴더별로 따로 매긴다(같은 폴더 최대 번호 + 1). 실행은 table 전체 → data 전체. 적용된 파일은 수정하지 않는다.
 - 상세: `docs/db-migration.md` (Cursor 규칙: `.cursor/rules/db-migration.mdc`)
 
 ## 스킬

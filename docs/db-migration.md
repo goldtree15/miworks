@@ -2,40 +2,58 @@
 
 ## 위치와 폴더 구분
 
-SQL 위치: `common/src/main/resources/db/migration/` (설정 `spring.flyway.locations: classpath:db/migration`)
+SQL 위치: `common/src/main/resources/db/migration/`
 
-| 폴더 | 넣는 것 |
-|---|---|
-| `table/` | DDL: `CREATE`/`ALTER`/`DROP` (테이블, 인덱스, 시퀀스, 제약), `COMMENT ON`, 뷰·함수 |
-| `data/` | DML: 초기·기준 데이터(`INSERT`/`UPDATE`/`DELETE`), 공통코드, 역할·메뉴·권한 시드 |
+| 폴더 | 넣는 것 | 이력 테이블 |
+|---|---|---|
+| `table/` | DDL: `CREATE`/`ALTER`/`DROP` (테이블, 인덱스, 시퀀스, 제약), `COMMENT ON`, 뷰·함수 | `flyway_schema_history` |
+| `data/` | DML: 초기·기준 데이터(`INSERT`/`UPDATE`/`DELETE`), 공통코드, 역할·메뉴·권한 시드 | `flyway_data_history` |
 
-- Flyway는 location 하위 폴더를 재귀로 스캔하므로 설정 변경은 없다.
-- 한 파일에는 한 종류만 넣는다. 테이블을 만들고 그 테이블의 공통코드를 넣어야 하면 `table/`의 `V{n}`과 `data/`의 `V{n+1}` 두 파일로 나눈다.
+- 한 파일에는 한 종류만 넣는다. 테이블을 만들고 그 테이블의 공통코드도 넣어야 하면 `table/`과 `data/`에 각각 파일을 만든다.
 - 실제 개인정보·비밀값은 `data/`에도 넣지 않는다.
 
-## 버전 번호
+## 버전 번호 (폴더별)
 
-- 버전은 폴더와 상관없이 **전체에서 하나의 순번**이다. 새 파일은 `table/`, `data/` 양쪽을 통틀어 가장 큰 번호 + 1을 쓴다. 같은 번호가 두 폴더에 있으면 Flyway가 기동 시 실패한다.
+- `table/`과 `data/`는 **각자 V1부터** 번호를 매긴다. 새 파일은 같은 폴더의 최대 번호 + 1.
 - 파일명: `V{번호}__{설명}.sql` (언더스코어 2개, 설명은 snake_case).
-- 실행 순서는 폴더가 아니라 버전 번호 순이다.
+- 같은 폴더 안에서만 번호가 겹치지 않으면 된다. `table/V3`과 `data/V3`이 함께 있어도 된다.
+
+## 실행 순서
+
+office-app 기동 시 Flyway를 두 번 실행한다 (`common` 모듈 `kr.co.miws.common.config.FlywayTableDataConfig`).
+
+1. `table/` 전체 (Spring Boot 설정 `spring.flyway.*`, `locations: classpath:db/migration/table`)
+2. `data/` 전체 (같은 DB 설정, location과 이력 테이블만 다름. 설정 키 `miworks.flyway.data.locations`, `miworks.flyway.data.table`)
+
+주의:
+- 새 DB에서는 **모든 테이블 마이그레이션이 끝난 뒤** data가 돈다. 그래서 data 파일은 "그 시점의 최신 스키마"에서 돌아도 깨지지 않게 쓴다. 나중에 table 쪽에서 컬럼명을 바꾸거나 지우면, 그 컬럼을 쓰는 예전 data 파일이 새 DB에서 실패할 수 있다. 그런 변경을 할 때는 같은 PR에서 새 DB 기동(테스트)으로 확인한다.
+- table 마이그레이션은 data에 의존하면 안 된다(예: 시드 행이 있어야 걸 수 있는 FK·NOT NULL). 필요하면 기본값을 두거나 단계를 나눈다.
+- `data/` 첫 실행 때는 이력 테이블이 없고 스키마가 비어 있지 않으므로 버전 0으로 기준선을 잡은 뒤 V1부터 적용한다.
+- homepage-app은 `spring.flyway.enabled=false`라 둘 다 실행하지 않는다. 환경별 SQL 분기(프로필별 location)는 하지 않는다.
 
 ## 적용된 파일
 
-- 적용된 파일의 내용은 수정하지 않는다(체크섬 불일치로 기동 실패). 바꿀 것은 새 버전으로 추가한다.
-- 폴더 간 이동은 내용과 파일명이 같으면 안전하다. Flyway는 버전·설명·타입·체크섬만 검증한다. (2026-12-17, 기존 위치로 V1~V8을 적용한 DB에서 폴더 이동 후 office-app 기동 시 "Successfully validated 8 migrations", 추가 적용 없음 확인. `flyway_schema_history.script` 값은 처음 적용할 때의 경로로 남는다.)
+- 적용된 파일의 내용은 수정하지 않는다(체크섬 불일치로 기동 실패). 바꿀 것은 같은 폴더에 새 버전으로 추가한다.
 
-## 기존 파일 분류 (2026-12-17)
+## 기존 로컬 DB 전환 (2026-12-17 폴더별 넘버링 전환)
 
-| 버전 | 폴더 | 비고 |
-|---|---|---|
-| V1 baseline | table | `schema_marker` 생성 + 마커 1행. 이미 적용되어 나누지 않음 |
-| V2~V6 | table | |
-| V7 common_seed_user_role | data | |
-| V8 hp_inquiry_m | table | 테이블 생성과 공통코드(LANG_TP, INQ_ST, INQ_TP) 시드가 섞여 있음. 이미 적용되어 나누지 않음 |
+전환 전에는 두 폴더가 하나의 순번(V1~V10)을 썼다. 번호가 바뀌어 기존 DB로 기동하면 `Migration checksum mismatch for migration version 1` 등으로 실패하므로 **한 번 초기화**한다. 운영·공유 개발 DB는 아직 없어 로컬 DB만 해당된다.
 
-이후 파일부터는 위 규칙대로 나눈다.
+| 전환 전 | 전환 후 |
+|---|---|
+| V1 baseline (테이블 + 마커 1행) | table/V1 (테이블), data/V1 schema_marker (마커) |
+| V2~V6 | table/V2~V6 (그대로) |
+| V7 common_seed_user_role | data/V2 |
+| V8 hp_inquiry_m (테이블 + 공통코드) | table/V7 (테이블), data/V3 hp_inquiry_code (공통코드) |
+| V9 hp_inquiry_no_seq | table/V8 |
+| V10 cm_user_prev_password | table/V9 |
 
-## 실행
+초기화 (로컬 데이터가 모두 지워진다):
 
-- `office-app` 기동 시에만 실행한다. `homepage-app`은 `spring.flyway.enabled=false`.
-- 환경별 SQL 분기(프로필별 location)는 하지 않는다.
+```
+# office-app을 멈춘 뒤
+docker exec miworks-postgres psql -U miworks -d miworks -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+# office-app 기동 → table V1~V9, data V1~V3 적용
+```
+
+또는 볼륨째 지우기: `docker compose -f docker/docker-compose.yml down -v` 후 다시 `up -d`.

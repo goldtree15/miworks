@@ -48,7 +48,7 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
-    locations: classpath:db/migration
+    locations: classpath:db/migration/table
 
 # local 전용: 시드 사용자 초기 비밀번호. 값은 환경 변수로만 넣는다(저장소 금지).
 miworks:
@@ -75,7 +75,7 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
-    locations: classpath:db/migration
+    locations: classpath:db/migration/table
 
 server:
   servlet:
