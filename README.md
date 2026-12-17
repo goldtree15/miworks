@@ -27,7 +27,7 @@ miworks/
 └─ README.md
 ```
 
-- Flyway SQL: `common/src/main/resources/db/migration/`
+- Flyway SQL: `common/src/main/resources/db/migration/` 아래 `table/`(DDL), `data/`(시드 DML). 규칙: `docs/db-migration.md`
 - **office-app**만 기동 시 Flyway 마이그레이션 실행
 - **homepage-app**은 Flyway 비활성 (`spring.flyway.enabled=false`)
 
