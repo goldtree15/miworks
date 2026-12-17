@@ -31,6 +31,8 @@ $Root = Split-Path -Parent $PSScriptRoot
 $StateDir = Join-Path $Root '.dev'
 $LogDir = Join-Path $StateDir 'logs'
 $PidFile = Join-Path $StateDir 'pids.txt'
+# 전체 경로로 호출한다. NoDefaultCurrentDirectoryInExePath가 설정된 환경에서는 cmd가 현재 폴더의 gradlew.bat을 이름만으로 찾지 못한다.
+$Gradlew = Join-Path $Root 'gradlew.bat'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 function Write-Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
@@ -130,9 +132,10 @@ function Start-App($name, $workDir, $command) {
         Write-Ok "'$name' 창 실행 (PID $($p.Id))"
     } else {
         # 창 없이 실행하고 표준 출력·오류를 로그 파일로 보낸다.
+        # cmd /c는 따옴표로 시작하는 명령의 첫·끝 따옴표를 벗기므로 전체를 한 번 더 감싼다.
         $log = Join-Path $LogDir "$name.log"
         $p = Start-Process -FilePath 'cmd.exe' `
-            -ArgumentList @('/c', "$command > `"$log`" 2>&1") `
+            -ArgumentList @('/c', "`"$command > `"$log`" 2>&1`"") `
             -WorkingDirectory $workDir -WindowStyle Hidden -PassThru
         Write-Ok "'$name' 백그라운드 실행 (PID $($p.Id), 로그 .dev\logs\$name.log)"
     }
@@ -175,7 +178,7 @@ $officeHealth = 'http://localhost:8080/api/health'
 if (Test-Url $officeHealth) {
     Write-Warn2 '이미 실행 중이라 건너뜁니다.'
 } else {
-    Start-App 'office-app' $Root 'gradlew.bat --console=plain :office-app:bootRun'
+    Start-App 'office-app' $Root "`"$Gradlew`" --console=plain :office-app:bootRun"
     Wait-Url $officeHealth $AppTimeoutSec 'office-app'
 }
 
@@ -188,7 +191,7 @@ if ($NoHomepage) {
     if (Test-Url $homeHealth) {
         Write-Warn2 '이미 실행 중이라 건너뜁니다.'
     } else {
-        Start-App 'homepage-app' $Root 'gradlew.bat --console=plain :homepage-app:bootRun'
+        Start-App 'homepage-app' $Root "`"$Gradlew`" --console=plain :homepage-app:bootRun"
         Wait-Url $homeHealth $AppTimeoutSec 'homepage-app'
     }
 }
