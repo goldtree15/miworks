@@ -27,7 +27,6 @@ jobs:
 
   frontend-office:
     name: office-web build
-    if: hashFiles('office-web/package.json') != ''
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -44,7 +43,6 @@ jobs:
 
   frontend-homepage:
     name: homepage-web build
-    if: hashFiles('homepage-web/package.json') != ''
     runs-on: ubuntu-latest
     defaults:
       run:
