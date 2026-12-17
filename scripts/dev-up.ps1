@@ -32,6 +32,14 @@ function Write-Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host "    $msg" -ForegroundColor Green }
 function Write-Warn2($msg){ Write-Host "    $msg" -ForegroundColor Yellow }
 
+function Invoke-Native([scriptblock]$Block) {
+    # Windows PowerShell 5.1은 외부 명령의 stderr 출력(경고 포함)을 ErrorRecord로 바꾸고,
+    # ErrorActionPreference=Stop이면 그 자리에서 스크립트를 멈춘다.
+    # 외부 명령은 이 함수로 감싸 Continue로 실행하고, 성공 여부는 $LASTEXITCODE로 판단한다.
+    $ErrorActionPreference = 'Continue'
+    & $Block
+}
+
 function Assert-Command($name, $hint) {
     if (-not (Get-Command $name -ErrorAction SilentlyContinue)) {
         throw "'$name' 명령을 찾을 수 없습니다. $hint"
@@ -74,7 +82,7 @@ Write-Step '사전 점검'
 Assert-Command 'docker' 'Docker Desktop 또는 Rancher Desktop을 설치하고 실행하세요.'
 Assert-Command 'java'   'JDK 21을 설치하고 PATH(또는 JAVA_HOME)를 설정하세요.'
 if (-not $NoWeb) { Assert-Command 'npm' 'Node.js 20 이상을 설치하세요.' }
-docker info *> $null
+Invoke-Native { docker info *> $null }
 if ($LASTEXITCODE -ne 0) { throw 'Docker 엔진이 실행 중이 아닙니다. Docker/Rancher Desktop을 먼저 켜세요.' }
 Write-Ok ('docker, java' + $(if (-not $NoWeb) { ', npm' } else { '' }) + ' 확인')
 
@@ -82,7 +90,7 @@ Write-Ok ('docker, java' + $(if (-not $NoWeb) { ', npm' } else { '' }) + ' 확�
 Write-Step '1/5 PostgreSQL (Docker, 호스트 5433)'
 Push-Location (Join-Path $Root 'docker')
 try {
-    docker compose up -d
+    Invoke-Native { docker compose up -d }
     if ($LASTEXITCODE -ne 0) { throw 'docker compose up 실패' }
 } finally { Pop-Location }
 
@@ -90,7 +98,7 @@ $deadline = (Get-Date).AddSeconds($DbTimeoutSec)
 Write-Host "    DB healthcheck 대기 중 (최대 ${DbTimeoutSec}초)" -NoNewline
 $healthy = $false
 while ((Get-Date) -lt $deadline) {
-    $status = (docker inspect -f '{{.State.Health.Status}}' miworks-postgres 2>$null)
+    $status = Invoke-Native { docker inspect -f '{{.State.Health.Status}}' miworks-postgres 2>$null }
     if ($status -eq 'healthy') { $healthy = $true; break }
     Write-Host '.' -NoNewline
     Start-Sleep -Seconds 2
