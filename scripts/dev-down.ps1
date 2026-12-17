@@ -3,7 +3,7 @@
   dev-up.ps1로 띄운 로컬 개발 환경을 종료한다.
 
 .DESCRIPTION
-  1) .dev/pids.txt에 기록된 창을 하위 프로세스(Gradle, Java, Node)까지 함께 종료
+  1) .dev/pids.txt에 기록된 백그라운드 프로세스·창을 하위 프로세스(Gradle, Java, Node)까지 함께 종료
   2) 8080, 8081, 5173, 5500 포트를 아직 점유한 프로세스 종료 (IDE 등에서 따로 띄운 것 포함)
   3) DB 컨테이너 중지 (docker compose down, 데이터 볼륨은 유지)
 

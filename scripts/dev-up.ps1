@@ -4,13 +4,16 @@
   DB(Docker) -> office-app(8080) -> homepage-app(8081) -> office-web(5173) -> homepage-web(5500)
 
 .DESCRIPTION
-  - 각 앱은 별도 PowerShell 창에서 실행된다. 창을 닫으면 해당 앱이 종료된다.
-  - 이미 응답 중인 앱(포트 사용 중)은 건너뛴다.
-  - node_modules가 없으면 npm install을 먼저 실행한다.
-  - 실행한 창의 PID는 .dev/pids.txt에 기록되어 dev-down.ps1이 종료할 때 사용한다.
+  - 기본: 각 앱을 창 없이 백그라운드로 실행하고, 출력은 .dev/logs/<앱>.log에 남긴다.
+    모두 준비되면 이 스크립트는 끝나고 창도 남지 않는다. 종료는 dev-down.
+  - -ShowWindows: 예전처럼 앱마다 PowerShell 창을 띄운다(창을 닫으면 그 앱이 종료).
+  - JDK 21이 아니면 %USERPROFILE%\.jdks 등에서 JDK 21을 찾아 이번 실행에만 사용한다.
+  - 이미 응답 중인 앱은 건너뛰고, node_modules가 없으면 npm install을 먼저 실행한다.
+  - 실행한 프로세스 PID는 .dev/pids.txt에 기록되어 dev-down.ps1이 종료할 때 사용한다.
 
 .EXAMPLE
   scripts\dev-up.cmd
+  scripts\dev-up.cmd -ShowWindows
   scripts\dev-up.cmd -NoHomepage
   scripts\dev-up.cmd -NoWeb -Open
 #>
@@ -18,6 +21,7 @@ param(
     [switch]$NoHomepage,   # homepage-app, homepage-web 생략
     [switch]$NoWeb,        # React 개발 서버 생략 (백엔드만)
     [switch]$Open,         # 기동 후 브라우저 열기
+    [switch]$ShowWindows,  # 앱마다 PowerShell 창 띄우기 (기본은 창 없이 백그라운드)
     [int]$DbTimeoutSec = 90,
     [int]$AppTimeoutSec = 240
 )
@@ -25,8 +29,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $StateDir = Join-Path $Root '.dev'
+$LogDir = Join-Path $StateDir 'logs'
 $PidFile = Join-Path $StateDir 'pids.txt'
-New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 function Write-Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host "    $msg" -ForegroundColor Green }
@@ -44,6 +49,46 @@ function Assert-Command($name, $hint) {
     if (-not (Get-Command $name -ErrorAction SilentlyContinue)) {
         throw "'$name' 명령을 찾을 수 없습니다. $hint"
     }
+}
+
+function Get-JavaMajor($javaExe) {
+    if (-not $javaExe) { return $null }
+    # 'Picked up JAVA_TOOL_OPTIONS' 같은 줄이 먼저 나올 수 있어 version 줄을 골라낸다.
+    $first = Invoke-Native { & $javaExe -version 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match 'version "' } | Select-Object -First 1 }
+    if ("$first" -match 'version "(\d+)(\.(\d+))?') {
+        $major = [int]$Matches[1]
+        if ($major -eq 1 -and $Matches[3]) { $major = [int]$Matches[3] }
+        return $major
+    }
+    return $null
+}
+
+function Use-Jdk21 {
+    # Gradle(8.11)은 JDK 21에서 실행해야 한다. gradlew는 JAVA_HOME, 없으면 PATH의 java를 쓴다.
+    $current = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin\java.exe' } else { (Get-Command java -ErrorAction SilentlyContinue).Source }
+    $major = Get-JavaMajor $current
+    if ($major -eq 21) { Write-Ok "JDK 21 사용 ($current)"; return }
+
+    $patterns = @(
+        (Join-Path $env:USERPROFILE '.jdks\*21*'),
+        'C:\Program Files\Java\jdk-21*',
+        'C:\Program Files\Eclipse Adoptium\jdk-21*',
+        'C:\Program Files\Microsoft\jdk-21*',
+        'C:\Program Files\Zulu\zulu-21*',
+        'C:\Program Files\Amazon Corretto\jdk21*'
+    )
+    foreach ($p in $patterns) {
+        foreach ($dir in (Get-ChildItem -Path $p -Directory -ErrorAction SilentlyContinue)) {
+            $exe = Join-Path $dir.FullName 'bin\java.exe'
+            if ((Test-Path $exe) -and ((Get-JavaMajor $exe) -eq 21)) {
+                $env:JAVA_HOME = $dir.FullName
+                $env:Path = (Join-Path $dir.FullName 'bin') + ';' + $env:Path
+                Write-Warn2 "현재 Java가 $(if ($major) { "JDK $major" } else { '없음' })이라 이번 실행에는 JDK 21을 사용합니다: $($dir.FullName)"
+                return
+            }
+        }
+    }
+    throw "JDK 21을 찾지 못했습니다(현재: $(if ($major) { "JDK $major" } else { '없음' })). JDK 21을 설치하거나 JAVA_HOME을 JDK 21로 설정하세요."
 }
 
 function Test-Url($url) {
@@ -64,27 +109,44 @@ function Wait-Url($url, $timeoutSec, $label) {
         Start-Sleep -Seconds 3
     }
     Write-Host ''
-    throw "$label 이(가) ${timeoutSec}초 안에 응답하지 않았습니다. '$label' 창의 로그를 확인하세요."
+    $where = if ($ShowWindows) { "'miworks: $label' 창" } else { Join-Path $LogDir "$label.log" }
+    if (-not $ShowWindows) {
+        $log = Join-Path $LogDir "$label.log"
+        if (Test-Path $log) {
+            Write-Warn2 "--- $label.log 마지막 30줄 ---"
+            Get-Content $log -Tail 30 | ForEach-Object { Write-Host "    $_" }
+        }
+    }
+    throw "$label 이(가) ${timeoutSec}초 안에 응답하지 않았습니다. 로그: $where"
 }
 
-function Start-Window($title, $workDir, $command) {
-    # 새 PowerShell 창에서 실행. -NoExit로 오류가 나도 로그를 볼 수 있게 둔다.
-    $script = "`$Host.UI.RawUI.WindowTitle = 'miworks: $title'; Set-Location -LiteralPath '$workDir'; $command"
-    $p = Start-Process -FilePath 'powershell.exe' `
-        -ArgumentList @('-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $script) `
-        -PassThru
-    Add-Content -Path $PidFile -Value "$($p.Id) $title"
-    Write-Ok "'$title' 창 실행 (PID $($p.Id))"
+function Start-App($name, $workDir, $command) {
+    if ($ShowWindows) {
+        # 새 PowerShell 창에서 실행. -NoExit로 오류가 나도 로그를 볼 수 있게 둔다.
+        $script = "`$Host.UI.RawUI.WindowTitle = 'miworks: $name'; Set-Location -LiteralPath '$workDir'; $command"
+        $p = Start-Process -FilePath 'powershell.exe' `
+            -ArgumentList @('-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $script) `
+            -PassThru
+        Write-Ok "'$name' 창 실행 (PID $($p.Id))"
+    } else {
+        # 창 없이 실행하고 표준 출력·오류를 로그 파일로 보낸다.
+        $log = Join-Path $LogDir "$name.log"
+        $p = Start-Process -FilePath 'cmd.exe' `
+            -ArgumentList @('/c', "$command > `"$log`" 2>&1") `
+            -WorkingDirectory $workDir -WindowStyle Hidden -PassThru
+        Write-Ok "'$name' 백그라운드 실행 (PID $($p.Id), 로그 .dev\logs\$name.log)"
+    }
+    Add-Content -Path $PidFile -Value "$($p.Id) $name"
 }
 
 # ---------------------------------------------------------------- 사전 점검
 Write-Step '사전 점검'
 Assert-Command 'docker' 'Docker Desktop 또는 Rancher Desktop을 설치하고 실행하세요.'
-Assert-Command 'java'   'JDK 21을 설치하고 PATH(또는 JAVA_HOME)를 설정하세요.'
+Use-Jdk21
 if (-not $NoWeb) { Assert-Command 'npm' 'Node.js 20 이상을 설치하세요.' }
 Invoke-Native { docker info *> $null }
 if ($LASTEXITCODE -ne 0) { throw 'Docker 엔진이 실행 중이 아닙니다. Docker/Rancher Desktop을 먼저 켜세요.' }
-Write-Ok ('docker, java' + $(if (-not $NoWeb) { ', npm' } else { '' }) + ' 확인')
+Write-Ok 'Docker 실행 중'
 
 # ---------------------------------------------------------------- 1. DB
 Write-Step '1/5 PostgreSQL (Docker, 호스트 5433)'
@@ -113,7 +175,7 @@ $officeHealth = 'http://localhost:8080/api/health'
 if (Test-Url $officeHealth) {
     Write-Warn2 '이미 실행 중이라 건너뜁니다.'
 } else {
-    Start-Window 'office-app' $Root '.\gradlew.bat :office-app:bootRun'
+    Start-App 'office-app' $Root 'gradlew.bat --console=plain :office-app:bootRun'
     Wait-Url $officeHealth $AppTimeoutSec 'office-app'
 }
 
@@ -126,7 +188,7 @@ if ($NoHomepage) {
     if (Test-Url $homeHealth) {
         Write-Warn2 '이미 실행 중이라 건너뜁니다.'
     } else {
-        Start-Window 'homepage-app' $Root '.\gradlew.bat :homepage-app:bootRun'
+        Start-App 'homepage-app' $Root 'gradlew.bat --console=plain :homepage-app:bootRun'
         Wait-Url $homeHealth $AppTimeoutSec 'homepage-app'
     }
 }
@@ -140,14 +202,20 @@ if (-not $NoWeb) {
 $i = 4
 foreach ($w in $webs) {
     Write-Step "$i/5 $($w.Name) ($($w.Url))"
-    $url = $w.Url
-    if (Test-Url $url) {
+    if (Test-Url $w.Url) {
         Write-Warn2 '이미 실행 중이라 건너뜁니다.'
     } else {
         $dir = Join-Path $Root $w.Name
-        $cmd = "if (-not (Test-Path node_modules)) { Write-Host 'node_modules 없음: npm install 실행'; npm install; if (`$LASTEXITCODE -ne 0) { throw 'npm install 실패' } }; npm run dev"
-        Start-Window $w.Name $dir $cmd
-        Wait-Url $url $AppTimeoutSec $w.Name
+        if (-not (Test-Path (Join-Path $dir 'node_modules'))) {
+            Write-Warn2 'node_modules 없음: npm install 실행'
+            Push-Location $dir
+            try {
+                Invoke-Native { npm install }
+                if ($LASTEXITCODE -ne 0) { throw "$($w.Name) npm install 실패" }
+            } finally { Pop-Location }
+        }
+        Start-App $w.Name $dir 'npm run dev'
+        Wait-Url $w.Url $AppTimeoutSec $w.Name
     }
     $i++
 }
@@ -161,7 +229,8 @@ if (-not $NoWeb) {
     Write-Host '    office-web   : http://localhost:5173'
     if (-not $NoHomepage) { Write-Host '    homepage-web : http://127.0.0.1:5500' }
 }
-Write-Host '    종료: scripts\dev-down.cmd'
+if (-not $ShowWindows) { Write-Host "    로그         : $LogDir" }
+Write-Host '    종료         : scripts\dev-down.cmd'
 
 if ($Open -and -not $NoWeb) {
     Start-Process 'http://localhost:5173'
