@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>세금신고 분류 · miworks ERP</title><link rel="stylesheet" href="assets/app.css">
+<style>
+  .cls-card { background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+  .cls-card h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .cls-card h3 .muted { font-size: 12px; font-weight: 500; margin-left: auto; }
+  .cls-card table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .cls-card th, .cls-card td { padding: 9px 16px; border-bottom: 1px solid var(--line); }
+  .cls-card th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11.5px; background: #fafafa; }
+  .cls-card tr:last-child td { border-bottom: 0; font-weight: 700; background: #fafafa; }
+</style></head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+if (ERPUI.shell("tax") !== false) {
+const E = ERP, role = ERPUI.role();
+/* 금액은 시연용 5천만 원 단위 SAMPLE */
+const L = [
+  ["P2026-0010", "매출", "S-0202", "전시 부스 제작", "C000105", "AS-2611-0012", "2026-11-05", 50000000],
+  ["P2026-0010", "매입", "P-0301", "목공사", "C000203", "PS-2610-0221", "2026-10-28", 50000000],
+  ["P2026-0010", "매입", "P-0303", "전기·조명공사", "C000206", "PS-2610-0230", "2026-10-30", 50000000],
+  ["P2026-0010", "매입", "P-0201", "대형 출력(실사)", "C000202", "PS-2610-0244", "2026-10-31", 50000000],
+  ["P2026-0010", "매입", "P-0411", "운송·설치비", "C000205", "PS-2611-0008", "2026-11-02", 50000000],
+  ["P2026-0010", "매입", "P-0311", "현장 안전관리비", "", "PS-2611-0010", "2026-11-03", 50000000],
+  ["P2026-0011", "매출", "S-0101", "키비주얼 디자인", "C000105", "AS-2611-0019", "2026-11-12", 50000000],
+  ["P2026-0011", "매입", "P-0202", "인쇄물(리플릿·카탈로그)", "C000202", "PS-2611-0041", "2026-11-08", 50000000],
+  ["P2026-0011", "매입", "P-0102", "편집 디자인 외주", "C000201", "PS-2611-0044", "2026-11-09", 50000000],
+  ["P2026-0019", "매출", "S-0101", "키비주얼 디자인", "C000103", "AS-2611-0027", "2026-11-17", 50000000],
+  ["P2026-0019", "매입", "P-0101", "키비주얼 디자인 외주", "C000201", "PS-2611-0063", "2026-11-14", 50000000],
+  ["P2026-0019", "매입", "P-0201", "대형 출력(실사)", "C000202", "PS-2611-0066", "2026-11-15", 50000000],
+  ["P2026-0012", "매출", "S-0202", "전시 부스 제작", "C000103", "AS-2608-0015", "2026-08-21", 50000000],
+  ["P2026-0012", "매입", "P-0301", "목공사", "C000203", "PS-2608-0140", "2026-08-12", 50000000],
+  ["P2026-0012", "매입", "P-0311", "현장 안전관리비", "", "PS-2608-0151", "2026-08-18", 50000000],
+  ["P2026-0014", "매출", "S-0101", "키비주얼 디자인", "C000103", "AS-2609-0007", "2026-09-04", 50000000],
+  ["P2026-0014", "매입", "P-0101", "키비주얼 디자인 외주", "C000201", "PS-2609-0022", "2026-09-01", 50000000],
+].map(([pno, k, cd, nm, c, slip, sd, amt]) => { const p = E.projects.find(x => x.no === pno); return { p, k, cd, nm, c, slip, sd, amt, vat: Math.round(amt * .1) }; });
+let tab = "전체", taxF = "all";
+
+function agg(type) {
+  const f = (k, key) => L.filter(l => l.p.type === type && l.k === k).reduce((a, l) => a + l[key], 0);
+  const n = new Set(L.filter(l => l.p.type === type).map(l => l.p.no)).size;
+  return { n, sS: f("매출", "amt"), sV: f("매출", "vat"), pS: f("매입", "amt"), pV: f("매입", "vat") };
+}
+function card(type) {
+  const a = agg(type);
+  return `<div class="cls-card"><h3>${E.badgeTy(type)} ${type} 분류 <span class="muted">검수완료 견적서 ${a.n}건</span></h3>
+    <table><thead><tr><th>구분</th><th class="num">공급가액</th><th class="num">부가세</th><th class="num">합계</th></tr></thead><tbody>
+    <tr><td>매출</td><td class="num">${E.won(a.sS)}</td><td class="num">${E.won(a.sV)}</td><td class="num">${E.won(a.sS + a.sV)}</td></tr>
+    <tr><td>매입</td><td class="num">${E.won(a.pS)}</td><td class="num">${E.won(a.pV)}</td><td class="num">${E.won(a.pS + a.pV)}</td></tr>
+    <tr><td>차액 (매출 − 매입)</td><td class="num">${E.won(a.sS - a.pS)}</td><td class="num">${E.won(a.sV - a.pV)}</td><td class="num">${E.won(a.sS + a.sV - a.pS - a.pV)}</td></tr>
+    </tbody></table></div>`;
+}
+
+function render() {
+  const list = L.filter(l => (tab === "전체" || l.p.type === tab) && (taxF === "all" || (taxF === "none") === !l.p.taxDate));
+  const noTax = [...new Set(L.filter(l => !l.p.taxDate).map(l => l.p.no))];
+  document.getElementById("main").innerHTML = `
+  <div class="crumb">ERP › 관리팀 › 세금신고 분류</div>
+  <div class="page-head">
+    <div><h1>세금신고용 일반·건축 분류 조회</h1><div class="desc">검수완료 견적서만 대상. 분류는 검수완료 시 프로젝트 분류를 복사한 값이며 이 화면에서 바꿀 수 없습니다.</div></div>
+    <div class="actions"><button class="btn" onclick="ERPUI.toast('시안: 엑셀 파일은 생성되지 않습니다')">상세 엑셀</button><button class="btn primary" onclick="ERPUI.toast('시안: 집계표 + 상세 시트 엑셀 (실제 파일 없음)')">⤓ 엑셀 다운로드 (집계표 + 상세)</button></div>
+  </div>
+  <div class="filters">
+    <label>기간 기준 <select class="sel" style="width:120px"><option>검수완료일</option><option>전표일자</option><option>세금신고일자</option></select> ${E.tbd("신고 기간 기준 협의 중")}</label>
+    <label>신고 기간 <select class="sel" style="width:150px"><option>2026년 2기 (7~12월)</option><option>2026년 1기 (1~6월)</option><option>직접 입력</option></select>
+      <input class="inp mono" value="2026.07.01" style="width:100px"> ~ <input class="inp mono" value="2026.12.31" style="width:100px"></label>
+    <label>사업 <select class="sel" style="width:200px"><option>전체</option>${E.businesses.map(b => `<option>${b.nm}</option>`).join("")}</select></label>
+    <label>거래처 <select class="sel" style="width:150px"><option>전체</option></select></label>
+    <button class="btn">조회</button>
+  </div>
+  <div class="notice warn" style="margin-bottom:14px"><b>세금신고일자 미입력 ${noTax.length}건</b> — ${noTax.map(no => E.projects.find(p => p.no === no).nm).join(", ")}. 세금신고 후 관리팀이 견적서(검수완료) 화면에서 입력합니다. 신고일자는 검수완료일과 별개입니다. ${E.fixed()}</div>
+  <div class="grid2" style="margin-bottom:14px">${card("일반")}${card("건축")}</div>
+  <section class="panel">
+    <div class="tabs">${["전체", "일반", "건축"].map(t => `<button class="${tab === t ? "on" : ""}" onclick="tab='${t}';render()">${t} <span class="muted">${L.filter(l => t === "전체" || l.p.type === t).length}</span></button>`).join("")}
+      <span style="margin-left:auto;align-self:center;display:flex;gap:8px;align-items:center"><span class="muted">신고일자</span><span class="seg-tabs">${[["all", "전체"], ["done", "입력"], ["none", "미입력"]].map(([v, t]) => `<button data-taxf="${v}" class="${taxF === v ? "on" : ""}">${t}</button>`).join("")}</span></span></div>
+    <table class="grid">
+      <thead><tr><th>분류</th><th>사업</th><th>프로젝트</th><th>구분</th><th>항목</th><th>거래처</th><th>전표번호</th><th>전표일자</th><th class="num">공급가액</th><th class="num">부가세</th><th>검수완료일</th><th>세금신고일자</th></tr></thead>
+      <tbody>${list.map(l => `<tr><td>${E.badgeTy(l.p.type)}</td><td>${E.biz(l.p.biz).nm}</td><td>${l.p.nm}<span class="path">${l.p.no}</span></td>
+        <td><span class="badge ${l.k === "매출" ? "kind-s" : "kind-p"}">${l.k}</span></td><td><span class="code">${l.cd}</span> ${l.nm}</td>
+        <td>${E.cust(l.c).nm || '<span class="muted">-</span>'}</td><td class="mono">${l.slip}</td><td class="mono">${E.dot(l.sd)}</td>
+        <td class="num">${E.won(l.amt)}</td><td class="num">${E.won(l.vat)}</td><td class="mono">${E.dot(l.p.insp)}</td><td class="mono">${l.p.taxDate ? E.dot(l.p.taxDate) : '<span class="badge st-suppl">미입력</span>'}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td colspan="8">합계 (${tab})</td><td class="num">${E.won(list.reduce((a, l) => a + l.amt, 0))}</td><td class="num">${E.won(list.reduce((a, l) => a + l.vat, 0))}</td><td colspan="2"></td></tr></tfoot>
+    </table>
+  </section>
+  <div class="footnote">· 매출·매입 합계는 공급가액 기준이며 부가세 구분(과세·영세·면세·불공제)별 집계는 협의 후 추가합니다. · 엑셀 양식(집계표 + 상세 시트)은 예시입니다.</div>`;
+}
+document.getElementById("main").addEventListener("click", e => {
+  const b = e.target.closest("[data-taxf]");
+  if (b) { taxF = b.dataset.taxf; render(); }
+});
+render();
+}
+</script>
+<a class="preview-back" href="../index.html" style="position:fixed;left:16px;bottom:16px;z-index:9999;padding:8px 14px;background:#111;color:#fff;font:500 13px/1 Pretendard,system-ui,sans-serif;text-decoration:none;border:1px solid #fff;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25)">← 시안 목록</a>
+</body>
+</html>

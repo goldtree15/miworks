@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>대시보드 · miworks ERP</title><link rel="stylesheet" href="assets/app.css"></head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+ERPUI.shell("dashboard");
+const E = ERP, role = ERPUI.role(), me = ERPUI.user();
+const mine = E.projects.filter(p => role === "writer" ? p.w === me.id : role === "manager" ? p.m === me.id : true);
+const cnt = s => mine.filter(p => p.st === s).length;
+const open = mine.filter(p => p.st !== "검수완료");
+const soon = open.filter(p => E.deadline(p).cls === "dd-soon").length;
+const over = open.filter(p => E.deadline(p).cls === "dd-over").length;
+const todo = { writer: p => p.st === "작성중" ? "라인 입력 후 담당자 완료" : p.st === "보완요청" ? "팀장 보완 중 (조회)" : "조회",
+  manager: p => p.st === "담당완료" ? "추가 입력·최종 완료" : p.st === "보완요청" ? "보완 후 다시 최종 완료" : p.st === "작성중" ? "담당자 작성 대기" : "조회",
+  admin: p => p.st === "팀장완료" ? "검수완료 / 보완요청" : p.st === "보완요청" ? "팀장 보완 대기" : "조회" }[role];
+const title = { writer: "내 견적 현황", manager: "관리담당 견적 현황", admin: "전체 견적 현황" }[role];
+const sorted = [...open].sort((a, b) => E.deadline(a).left - E.deadline(b).left);
+
+document.getElementById("main").innerHTML = `
+<div class="crumb">ERP › 대시보드</div>
+<div class="page-head">
+  <div><h1>${title}</h1><div class="desc">${E.dot(E.TODAY)} (금) 기준 · ${me.nm} ${me.pos} · ${role === "writer" ? "내가 담당자인 프로젝트" : role === "manager" ? "내가 관리담당(팀장)인 프로젝트" : "모든 프로젝트"} ${mine.length}건</div></div>
+  <div class="actions">${role !== "admin" ? `<a class="btn" href="business.html?new=1">+ 사업 등록</a><a class="btn primary" href="projects.html?new=1">+ 프로젝트 등록</a>` : `<a class="btn primary" href="inspect.html">검수 목록 열기</a>`}</div>
+</div>
+
+<div class="kpis" style="grid-template-columns:repeat(7,1fr)">
+  <div class="kpi"><div class="k">작성중</div><div class="v">${cnt("작성중")}<small>건</small></div><div class="s">담당자 입력 단계</div></div>
+  <div class="kpi"><div class="k">담당완료</div><div class="v">${cnt("담당완료")}<small>건</small></div><div class="s">팀장 추가 입력 대기</div></div>
+  <div class="kpi dark"><div class="k">팀장완료</div><div class="v">${cnt("팀장완료")}<small>건</small></div><div class="s">관리팀 검수 대기</div></div>
+  <div class="kpi"><div class="k">보완요청</div><div class="v" style="color:var(--over)">${cnt("보완요청")}<small>건</small></div><div class="s">팀장이 마무리</div></div>
+  <div class="kpi"><div class="k">검수완료</div><div class="v" style="color:var(--ok)">${cnt("검수완료")}<small>건</small></div><div class="s">2026년 누적</div></div>
+  <div class="kpi warn"><div class="k">● 마감 임박</div><div class="v">${soon}<small>건</small></div><div class="s">마감일 ${E.SOON_DAYS}일 이내</div></div>
+  <div class="kpi alert"><div class="k">● 마감 초과</div><div class="v">${over}<small>건</small></div><div class="s">검수완료 전 마감일 경과</div></div>
+</div>
+
+<div class="grid-3-2" style="grid-template-columns:1fr 360px">
+  <section class="panel">
+    <div class="panel-head"><h2>마감 현황 <small>종료예정일까지 관리팀 검수완료 기준</small></h2>
+      <div class="actions"><span class="badge dd dd-soon">임박</span><span class="badge dd dd-over">초과</span></div></div>
+    <table class="grid">
+      <thead><tr><th>프로젝트</th><th>사업</th><th>분류</th><th>종료예정일</th><th>마감일 ${E.tbd("−" + E.CLOSE_DAYS + "일 예시")}</th><th>남은 기간</th><th>견적 상태</th><th>다음 할 일</th></tr></thead>
+      <tbody>${sorted.map(p => `<tr class="clickable" onclick="location.href='quote.html'">
+        <td><a class="link" href="quote.html">${p.nm}</a><span class="path">${p.no} · 담당 ${E.users[p.w].nm} · 팀장 ${E.users[p.m].nm}</span></td>
+        <td>${E.biz(p.biz).nm}</td><td>${E.badgeTy(p.type)}</td>
+        <td class="mono">${E.dot(p.e)}</td><td class="mono">${E.dot(E.closeDate(p))}</td>
+        <td>${E.badgeDd(p)}</td><td>${E.badgeSt(p.st)}</td><td>${todo(p)}</td></tr>`).join("")}</tbody>
+    </table>
+  </section>
+  <aside>
+    <section class="panel" id="archCard"></section>
+    <section class="panel">
+      <div class="panel-head"><h2>최근 알림</h2><span class="muted">알림 방식 ${E.tbd()}</span></div>
+      <div class="panel-body"><ul class="hist">
+        <li class="red"><b>보완요청</b> · 그린앤뷰티 전시 부스 시공<br><span class="muted">관리팀 박서연 — “운송비 전표번호 누락”</span><div class="when">12.10 16:42</div></li>
+        <li><b>팀장완료</b> · 더스페이스 강남점 VMD<div class="when">12.10 11:05 · 이정훈</div></li>
+        <li><b>담당완료</b> · 한빛 성수 팝업 시공<div class="when">12.09 18:20 · 김민수</div></li>
+        <li><b>검수완료</b> · 그린앤뷰티 전시 그래픽<div class="when">11.21 14:10 · 박서연</div></li>
+      </ul></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>마감 규칙</h2></div>
+      <div class="panel-body" style="font-size:12px;line-height:1.8">
+        <b>기준 (확정)</b> 종료예정일까지 관리팀 검수완료<br>
+        <b>마감일</b> 종료예정일 − ${E.CLOSE_DAYS}일 ${E.tbd("마감 일수 협의 중")}<br>
+        <span class="badge dd dd-soon">임박</span> 마감일까지 ${E.SOON_DAYS}일 이내 ${E.tbd("예시")}<br>
+        <span class="badge dd dd-over">초과</span> 마감일 경과 + 검수완료 전
+      </div>
+    </section>
+  </aside>
+</div>`;
+</script>
+<script>
+let per = "q4", onlyDone = false;
+function archCard() {
+  const m = E.mix(E.inPeriod(per), onlyDone), prev = E.mix(E.inPeriod("q3"), onlyDone);
+  const P = E.periods[per], diff = m.ratio - prev.ratio;
+  const unB = E.businesses.filter(b => E.overlaps(b, P.s, P.e) && !E.doneIn(b, P.s, P.e));
+  document.getElementById("archCard").innerHTML = `
+    <div class="panel-head"><h2>전사 건축 매출 비율</h2>
+      <span class="seg-tabs">${["q4", "q3", "y"].map(k => `<button data-per="${k}" class="${k === per ? "on" : ""}">${E.periods[k].nm}</button>`).join("")}</span></div>
+    <div style="display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:center;padding:14px 16px 6px">
+      ${E.donut(m.ratio, 112)}
+      <div style="font-size:12px;line-height:1.9">
+        <div class="muted">${P.sub} 완료 사업 · 프로젝트 ${m.n}건</div>
+        <div><span class="sw gen"></span> 일반 <b class="mono" style="float:right">${E.won(m.gen)}</b></div>
+        <div><span class="sw arch"></span> 건축 <b class="mono" style="float:right">${E.won(m.arch)}</b></div>
+        <div style="border-top:1px solid var(--line);margin-top:2px">매출 합계 <b class="mono" style="float:right">${E.won(m.total)}</b></div>
+        <div class="muted">진행 중 사업 ${unB.length}건은 <span class="uncounted">완료일 기간 외(미집계)</span></div>
+        ${per === "q4" && prev.total ? `<div class="muted">직전 분기 대비 <b style="color:var(--ink)">${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%p</b></div>` : ""}
+      </div>
+    </div>
+    <div style="padding:4px 16px 14px;display:flex;justify-content:space-between;align-items:center;font-size:11px">
+      <span class="seg-tabs">${[[true, "완료건만"], [false, "진행 중 포함"]].map(([v, t]) => `<button data-done="${v}" class="${onlyDone === v ? "on" : ""}">${t}</button>`).join("")}</span>
+      <a class="link" href="construction.html" style="font-weight:600">분석 보기 →</a></div>
+    <div style="padding:0 16px 12px;font-size:11px" class="muted">사업일자 기준: 완료일(사업 종료일)이 기간 안인 사업만 전액 집계 · 분류: 프로젝트 단위 ${E.fixed()}</div>`;
+}
+document.getElementById("main").addEventListener("click", e => {
+  const b = e.target.closest("[data-per]");
+  if (b) { per = b.dataset.per; archCard(); }
+  const d = e.target.closest("[data-done]");
+  if (d) { onlyDone = d.dataset.done === "true"; archCard(); }
+});
+archCard();
+</script>
+<a class="preview-back" href="../index.html" style="position:fixed;left:16px;bottom:16px;z-index:9999;padding:8px 14px;background:#111;color:#fff;font:500 13px/1 Pretendard,system-ui,sans-serif;text-decoration:none;border:1px solid #fff;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25)">← 시안 목록</a>
+</body>
+</html>

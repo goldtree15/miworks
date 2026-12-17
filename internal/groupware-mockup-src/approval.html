@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전자결재 · 엠아이웍스 그룹웨어</title>
+<link rel="stylesheet" href="assets/app.css"><link rel="stylesheet" href="assets/gw.css">
+</head>
+<body>
+<script src="assets/gwdata.js"></script>
+<script src="assets/gw.js"></script>
+<script>
+const ok = GWUI.shell("approval");
+const G = GW, me = GWUI.me, role = GWUI.role(), qs = GWUI.qs;
+let mode = qs.get("mode") === "new" ? "new" : qs.get("doc") ? "doc" : "box";
+let docNo = qs.get("doc");
+let box = qs.get("box") || (G.docs.some(d => d.st === "진행" && d.line.some(l => l[1] === me.id && l[2] === "대기")) ? "wait" : "draft");
+let dtype = qs.get("type") || "PURCHASE";
+let amount = 1280000;
+let line = [];
+let adding = false;
+let comment = "";
+
+const tname = cd => G.docTypes.find(t => t.cd === cd).nm;
+const myLeader = () => { const d = G.dept(me.dept); return d.leader === me.id ? (G.dept(d.up).leader || "E18006") : d.leader; };
+function resolve(who) { return who === "소속 팀장" ? myLeader() : who === "관리팀장" ? "E18006" : who === "대표" ? "E15001" : who === "관리팀" ? "E18006" : who; }
+function applyTpl() {
+  line = G.lineTpl[dtype].filter(s => !s.cond || amount >= 1000000).map(s => ({ k: s.k, uid: resolve(s.who), who: s.who, req: s.req, cond: s.cond }));
+}
+applyTpl();
+
+const boxes = {
+  wait: { nm: "결재대기함", f: d => d.st === "진행" && d.line.some(l => l[1] === me.id && l[2] === "대기") },
+  draft: { nm: "기안함", f: d => d.by === me.id },
+  done: { nm: "결재완료함", f: d => d.by !== me.id && d.line.some(l => l[1] === me.id && (l[2] === "승인" || l[2] === "반려")) },
+  ref: { nm: "참조함", f: d => d.line.some(l => l[0] === "참조" && (l[1] === me.id || (role === "admin" && l[1] === "E18006"))) },
+};
+
+function boxView() {
+  const L = G.docs.filter(boxes[box].f);
+  return `<div class="grid-3-2 ap-box" style="grid-template-columns:210px minmax(0,1fr)">
+    <section class="panel"><div class="box-tabs">${Object.entries(boxes).map(([k, b]) => { const n = G.docs.filter(b.f).length; return `<button data-box="${k}" class="${box === k ? "on" : ""}">${b.nm}<b class="${n ? "" : "z"}">${n}</b></button>`; }).join("")}</div></section>
+    <section class="panel"><div class="panel-head"><h2>${boxes[box].nm} <small>${L.length}건</small></h2><div class="actions"><select class="sel" style="width:120px"><option>전체 종류</option>${G.docTypes.map(t => `<option>${t.nm}</option>`).join("")}</select></div></div>
+      <div class="tbl-wrap"><table class="grid cardify"><thead><tr><th>문서번호</th><th>종류</th><th>제목</th><th>기안자</th><th>상신일</th><th>현재 단계</th><th>상태</th></tr></thead>
+      <tbody>${L.map(d => { const cur = d.line.find(l => l[2] === "대기"); return `<tr class="clickable" data-doc="${d.no}"><td data-label="문서번호" class="mono">${d.no}</td><td data-label="종류"><span class="chip">${tname(d.type)}</span></td>
+        <td data-label="제목"><b>${d.title}</b></td><td data-label="기안자">${G.user(d.by).nm}</td><td data-label="상신일" class="mono">${d.at.slice(0, 10).replaceAll("-", ".")}</td>
+        <td data-label="현재 단계">${cur ? `${cur[0]} · ${G.user(cur[1]).nm}` : '<span class="muted">-</span>'}</td><td data-label="상태"><span class="doc-st ${d.st}">${d.st}</span></td></tr>`; }).join("") || `<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">문서가 없습니다</td></tr>`}</tbody></table></div></section></div>`;
+}
+
+function stepHtml(l, i, editable) {
+  const u = G.user(l.uid);
+  const cls = [l.k === "참조" ? "ref" : "", l.req ? "req" : ""].join(" ");
+  return `<div class="astep ${cls}">${l.req ? '<span class="lk" title="필수 결재자 — 삭제 불가">🔒</span>' : editable ? `<button class="x" data-del="${i}" title="삭제">×</button>` : ""}
+    <div class="k">${l.k}${l.req ? " · 필수" : ""}${l.cond ? ` · <span style="color:var(--soon)">${l.cond}</span>` : ""}</div><div class="who">${u.nm} ${u.pos}</div><div class="sub">${l.who && l.who.length < 6 ? l.who : G.dept(u.dept).nm}${l.added ? " · 추가" : ""}</div></div>`;
+}
+function newView() {
+  const money = ["PURCHASE", "EXPENSE"].includes(dtype);
+  const fields = {
+    PURCHASE: `<label>품명<span class="req">*</span></label><input class="inp" value="27인치 QHD 모니터 × 2">
+      <label>금액<span class="req">*</span></label><div><input class="inp num" id="inpAmt" value="${amount.toLocaleString()}" style="width:160px"> 원 <span class="hint">100만 원 이상이면 대표 결재 자동 추가</span></div>
+      <label>관련 프로젝트</label><select class="sel"><option>P2026-0027 더스페이스 VMD 가이드북</option><option>선택 안 함</option></select>
+      <label>거래처 · 부가세</label><div class="row"><input class="inp" value="온라인 구매"><input class="inp num" value="116,364"></div>`,
+    EXPENSE: `<label>지출 내용<span class="req">*</span></label><input class="inp" value="현장 스태프 식대">
+      <label>금액<span class="req">*</span></label><div><input class="inp num" id="inpAmt" value="${amount.toLocaleString()}" style="width:160px"> 원</div>
+      <label>관련 프로젝트</label><select class="sel"><option>P2026-0022 한빛 홀리데이 팝업</option></select>`,
+    LEAVE: `<label>휴가</label><div><a class="btn sm" href="leave.html?tab=req">휴가 화면에서 신청</a> <span class="hint">휴가 종류·기간·잔여 확인 포함</span></div>`,
+    LEAVE_CXL: `<label>취소할 휴가</label><select class="sel"><option>AP-2612-0031 연차 12.22~12.23</option></select>`,
+    HIRE: `<label>채용 부서 · 인원</label><div class="row"><select class="sel"><option>공간연출팀</option></select><input class="inp num" value="1명"></div><label>고용 형태</label><select class="sel"><option>계약직원</option><option>정직원</option></select>`,
+    PROJECT: `<label>프로젝트</label><select class="sel"><option>신규 — 더스페이스 2027 S/S VMD</option></select>`,
+    GENERAL: `<label class="top">본문</label><textarea class="inp" rows="4">디자인1팀 연말 워크숍 진행 건 품의드립니다.</textarea>`,
+  }[dtype];
+  return `<div class="grid-3-2 ap-new" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+  <div><section class="panel"><div class="panel-head"><h2>① 품의서 종류</h2></div><div class="panel-body"><div class="dtypes">
+      ${G.docTypes.map(t => { const dis = t.eOnly && me.kind !== "E"; return `<button data-type="${t.cd}" class="${t.cd === dtype ? "on" : ""}" ${dis ? "disabled" : ""}>${t.nm}<small>${dis ? "계약직원 불가" : G.lineTpl[t.cd].map(s => s.k).join("·")}</small></button>`; }).join("")}</div>
+      ${me.kind === "C" ? `<div class="hint">계약직원은 프로젝트 기안을 쓸 수 없습니다 (ERP 정보, 정직원 전용) ${GWUI.fixed()}</div>` : ""}</div></section>
+    <section class="panel"><div class="panel-head"><h2>② 내용 <small>${tname(dtype)} 양식</small></h2></div><div class="panel-body"><div class="form-grid">
+      <label>제목<span class="req">*</span></label><input class="inp" value="${{ PURCHASE: "디자인1팀 모니터 구입 (27인치 2대)", EXPENSE: "한빛 팝업 현장 스태프 식대", GENERAL: "디자인1팀 연말 워크숍 진행", HIRE: "공간연출팀 계약직원 채용", PROJECT: "더스페이스 2027 S/S VMD 기안", LEAVE: "연차 신청", LEAVE_CXL: "휴가 취소" }[dtype]}">
+      ${fields}
+      <label>첨부</label><div><button class="btn sm">파일 선택</button> <span class="muted" style="font-size:11.5px">견적서.pdf</span></div>
+    </div></div></section></div>
+  <section class="panel ap-line"><div class="panel-head"><h2>③ 결재선 <small>기본 결재선 자동 적용</small></h2>${GWUI.fixed()}</div>
+    <div class="panel-body">
+      <div class="aline"><div class="astep"><div class="k">기안</div><div class="who">${me.nm} ${me.pos}</div><div class="sub">${G.dept(me.dept).nm}</div></div>
+        ${line.map((l, i) => stepHtml(l, i, true)).join("")}
+        <div class="astep add" data-add>+ 결재자 추가</div></div>
+      ${adding ? `<div class="add-box"><select class="sel" id="addK"><option>검토</option><option>결재</option><option>합의</option><option selected>참조</option></select>
+        <select class="sel" id="addU">${G.users.filter(u => u.kind !== "X" && u.st === "재직" && u.id !== me.id && !line.some(l => l.uid === u.id)).map(u => `<option value="${u.id}">${u.nm} ${u.pos} · ${G.dept(u.dept).nm}</option>`).join("")}</select>
+        <button class="btn sm primary" data-add-ok>추가</button><button class="btn sm" data-add-cancel>취소</button></div>` : ""}
+      <ul class="rules">
+        <li>🔒 필수 결재자(템플릿 지정)는 삭제할 수 없습니다 · 최종 결재자 1명 이상</li>
+        <li>상신 전까지 추가·삭제 가능, <b>상신 후에는 변경 불가</b> — 회수 후 수정·재상신</li>
+        ${money ? `<li>금액 ${amount.toLocaleString()}원 → ${amount >= 1000000 ? "<b>대표 결재 포함</b>" : "대표 결재 제외"} (100만 원 기준)</li>` : ""}
+      </ul></div>
+    <div class="panel-foot" style="display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line)"><button class="btn" data-tmp>임시저장</button><button class="btn primary" data-submit>상신</button></div></section></div>`;
+}
+
+function docView() {
+  const d = G.docs.find(x => x.no === docNo) || G.docs[0];
+  const myTurn = d.st === "진행" && d.line.some(l => l[1] === me.id && l[2] === "대기");
+  const canRecall = d.by === me.id && d.st === "진행" && !d.line.slice(1).some(l => l[2] === "승인" || l[2] === "반려");
+  const body = d.body.length ? d.body : [["내용", d.title]];
+  return `<div class="grid-3-2 ap-doc" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
+  <section class="panel"><div class="panel-head"><h2><span class="chip">${tname(d.type)}</span> ${d.title}</h2><span class="doc-st ${d.st}">${d.st}</span></div>
+    <div class="panel-body"><div class="muted" style="font-size:12px;margin-bottom:10px"><span class="mono">${d.no}</span> · 기안 ${G.user(d.by).nm} (${G.dept(G.user(d.by).dept).nm}) · 상신 ${d.at.replaceAll("-", ".")}</div>
+      <div class="kv">${body.map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join("")}</div>
+      <div style="margin-top:12px;font-size:12px"><span class="muted">첨부</span> <span class="chip">📎 ${d.type === "PURCHASE" ? "모니터_견적서.pdf" : "없음"}</span></div></div></section>
+  <div><section class="panel"><div class="panel-head"><h2>결재선 · 진행</h2><span class="lock">상신 후 변경 불가</span></div>
+    <div class="panel-body"><div class="aline">${d.line.map(l => { const u = G.user(l[1]); const c = l[2] === "승인" || l[2] === "상신" ? "ok" : l[2] === "대기" ? "wait" : l[2] === "반려" ? "rej" : l[0] === "참조" ? "ref" : "";
+      return `<div class="astep ${c}"><div class="k">${l[0]}</div><div class="who">${u.nm} ${u.pos}</div><div class="sub">${l[2] === "-" ? (l[0] === "참조" ? "참조" : "예정") : l[2]}${l[3] ? " · " + l[3] : ""}</div></div>`; }).join("")}</div>
+      <ul class="hist" style="margin-top:12px">${d.line.filter(l => l[3]).slice().reverse().map(l => `<li class="${l[2] === "반려" ? "red" : ""}"><b>${l[2]}</b> · ${G.user(l[1]).nm}${l[4] ? ` — “${l[4]}”` : ""}<div class="when">${l[3]}</div></li>`).join("")}</ul></div></section>
+    ${myTurn ? `<section class="panel act-panel"><div class="panel-head"><h2>내 결재 <small>${d.line.find(l => l[1] === me.id)[0]} 차례</small></h2></div>
+      <div class="panel-body"><textarea class="inp" id="inpCmt" rows="3" style="width:100%" placeholder="의견 (반려 시 필수)">${GWUI.esc(comment)}</textarea>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn danger" data-reject style="flex:1">반려</button><button class="btn ok" data-approve style="flex:2">승인</button></div>
+      <div class="hint">반려 문서는 기안자가 복사해 재상신합니다 (원문 보존).</div></div></section>` : ""}
+    ${canRecall ? `<section class="panel"><div class="panel-body" style="display:flex;gap:10px;align-items:center"><span class="muted" style="font-size:12px;flex:1">다음 결재자가 처리하기 전이라 회수할 수 있습니다.</span><button class="btn" data-recall>회수</button></div></section>` : ""}
+    ${d.st === "반려" && d.by === me.id ? `<section class="panel"><div class="panel-body"><button class="btn primary" data-copy>복사해서 재상신</button></div></section>` : ""}</div></div>`;
+}
+
+function render() {
+  document.getElementById("main").innerHTML = `
+  <div class="crumb">그룹웨어 › 전자결재${mode === "new" ? " › 기안 작성" : mode === "doc" ? " › 문서 상세" : ""}</div>
+  <div class="page-head"><div><h1>${mode === "new" ? "기안 작성" : mode === "doc" ? "결재 문서" : "결재함"}</h1><div class="desc">휴가·물품구입·인원채용·경비처리·프로젝트 기안·일반 품의 — 기안·검토·결재·합의·참조</div></div>
+    <div class="actions">${mode !== "box" ? '<a class="btn" href="approval.html">결재함</a>' : ""}${mode !== "new" ? '<a class="btn primary" href="approval.html?mode=new">+ 기안 작성</a>' : ""}</div></div>
+  ${mode === "new" ? newView() : mode === "doc" ? docView() : boxView()}`;
+}
+if (ok) {
+  const main = document.getElementById("main");
+  main.addEventListener("click", e => {
+    const c = s => e.target.closest(s);
+    if (c("[data-box]")) { box = c("[data-box]").dataset.box; return render(); }
+    if (c("tr[data-doc]")) { location.href = `approval.html?doc=${c("tr[data-doc]").dataset.doc}`; return; }
+    if (c("[data-type]")) { dtype = c("[data-type]").dataset.type; amount = dtype === "EXPENSE" ? 320000 : 1280000; applyTpl(); adding = false; return render(); }
+    if (c("[data-del]")) { const i = +c("[data-del]").dataset.del; const l = line[i]; if (l.req) return GWUI.toast("필수 결재자는 삭제할 수 없습니다"); line.splice(i, 1); render(); return GWUI.toast(`${G.user(l.uid).nm} 님을 결재선에서 뺐습니다`); }
+    if (c("[data-add]")) { adding = true; return render(); }
+    if (c("[data-add-cancel]")) { adding = false; return render(); }
+    if (c("[data-add-ok]")) { const k = document.getElementById("addK").value, uid = document.getElementById("addU").value; const refIdx = line.findIndex(l => l.k === "참조");
+      const item = { k, uid, req: false, added: true }; if (k !== "참조" && refIdx >= 0) line.splice(refIdx, 0, item); else line.push(item); adding = false; render(); return GWUI.toast(`${G.user(uid).nm} 님을 ${k}로 추가했습니다`); }
+    if (c("[data-submit]")) { if (!line.some(l => l.k === "결재")) return GWUI.toast("최종 결재자가 1명 이상 있어야 합니다"); return GWUI.toast("상신했습니다 — 이후 결재선은 바꿀 수 없습니다 (시안)"); }
+    if (c("[data-tmp]")) return GWUI.toast("임시저장했습니다 (시안)");
+    if (c("[data-approve]")) return GWUI.toast("승인했습니다 — 기안자·참조자에게 알림 (시안)");
+    if (c("[data-reject]")) { const v = document.getElementById("inpCmt").value.trim(); if (!v) { document.getElementById("inpCmt").classList.add("err"); return GWUI.toast("반려 의견을 입력하세요"); } return GWUI.toast("반려했습니다 — 기안자에게 알림 (시안)"); }
+    if (c("[data-recall]")) return GWUI.toast("회수했습니다 — 수정 후 다시 상신하세요 (시안)");
+    if (c("[data-copy]")) return GWUI.toast("반려 문서를 복사해 새 기안을 만들었습니다 (시안)");
+  });
+  main.addEventListener("change", e => {
+    if (e.target.id === "inpAmt") { amount = +e.target.value.replace(/[^0-9]/g, "") || 0; applyTpl(); render(); }
+  });
+  main.addEventListener("input", e => { if (e.target.id === "inpCmt") comment = e.target.value; });
+  render();
+}
+</script>
+</body>
+</html>

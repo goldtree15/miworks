@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>휴가 · 엠아이웍스 그룹웨어</title>
+<link rel="stylesheet" href="assets/app.css"><link rel="stylesheet" href="assets/gw.css">
+</head>
+<body>
+<script src="assets/gwdata.js"></script>
+<script src="assets/gw.js"></script>
+<script>
+const ok = GWUI.shell("leave");
+const G = GW, me = GWUI.me, role = GWUI.role();
+let tab = GWUI.qs.get("tab") || "my";
+if (tab === "status" && role !== "admin") tab = "my";
+let rq = { type: "연차", s: "2026.12.28", e: "2026.12.29", unit: "1일" };
+
+const grant = G.annualGrant(me.hire), used = G.usedMap[me.id] || 0, pend = G.pendMap[me.id] || 0;
+const myLeaves = me.id === "E22007" ? G.leaves : G.leaves.slice(0, 3).map(l => ({ ...l, uid: me.id }));
+const stB = s => `<span class="doc-st ${s === "승인" ? "완료" : s === "결재대기" ? "진행" : s === "취소" ? "임시" : "반려"}">${s}</span>`;
+const teamLeader = () => { const d = G.dept(me.dept); return G.user(d.leader === me.id ? G.dept(d.up).leader || "E18006" : d.leader); };
+
+function summary() {
+  return `<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <div class="kpi"><div class="k">발생</div><div class="v">${grant}<small>일</small></div><div class="s">입사일 ${G.dot(me.hire)} 기준</div></div>
+    <div class="kpi"><div class="k">사용</div><div class="v">${used}<small>일</small></div><div class="s">반차 0.5 · 반반차 0.25</div></div>
+    <div class="kpi warn"><div class="k">승인대기</div><div class="v">${pend}<small>일</small></div><div class="s">결재 중 (잔여와 별도)</div></div>
+    <div class="kpi dark"><div class="k">잔여</div><div class="v">${grant - used - pend}<small>일</small></div><div class="s">12.31 만료 · 이월 없음</div></div></div>`;
+}
+function my() {
+  return `${summary()}
+  <section class="panel"><div class="panel-head"><h2>내 휴가 내역 <small>2026년</small></h2><a class="btn sm primary" href="?tab=req">휴가 신청</a></div>
+    <div class="tbl-wrap"><table class="grid cardify"><thead><tr><th>종류</th><th>기간</th><th class="num">차감</th><th>결재 문서</th><th>상태</th><th></th></tr></thead>
+    <tbody>${myLeaves.slice().reverse().map(l => `<tr><td data-label="종류"><b>${l.type}</b>${l.note ? `<span class="path">${l.note}</span>` : ""}</td>
+      <td data-label="기간" class="mono">${G.dot(l.s)}${l.e !== l.s ? " ~ " + G.dot(l.e) : ""}</td><td data-label="차감" class="num">${l.days ? l.days + "일" : '<span class="muted">비차감</span>'}</td>
+      <td data-label="결재 문서"><a class="link mono" href="approval.html?doc=${l.doc}">${l.doc}</a></td><td data-label="상태">${stB(l.st)}</td>
+      <td data-label="">${l.st === "승인" && l.s > G.TODAY ? '<button class="btn sm" data-cxl>취소 신청</button>' : l.st === "결재대기" ? '<button class="btn sm" data-recall>회수</button>' : ""}</td></tr>`).join("")}</tbody></table></div></section>
+  <div class="footnote">승인된 휴가 취소는 '휴가 취소' 결재 문서로 처리합니다. 연차 사용 촉진 통지(제61조) 대상 — 미사용 연차 수당 없음.</div>`;
+}
+function req() {
+  const t = G.leaveTypes.find(x => x.nm === rq.type) || G.leaveTypes[0];
+  const isHalf = t.deduct > 0 && t.deduct < 1;
+  const days = isHalf ? t.deduct : t.deduct ? 2 : 0;
+  const L = teamLeader();
+  return `<div class="grid-3-2 lv-req" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
+  <section class="panel"><div class="panel-head"><h2>휴가 신청 <small>전자결재 '휴가' 문서로 상신</small></h2></div>
+    <div class="panel-body"><div class="form-grid">
+      <label>휴가 종류<span class="req">*</span></label><div class="chips-sel">${G.leaveTypes.map(x => `<button data-lt="${x.nm}" class="${x.nm === rq.type ? "on" : ""}">${x.nm}<small>${x.deduct ? "차감 " + x.deduct : "비차감"}</small></button>`).join("")}</div>
+      <label>기간<span class="req">*</span></label><div class="row"><input class="inp mono" value="${rq.s}">${isHalf ? "" : `<span>~</span><input class="inp mono" value="${rq.e}">`}</div>
+      <label>사용 일수</label><div><b style="font-size:16px">${days ? days + "일" : "비차감"}</b> <span class="muted" style="font-size:11.5px">${isHalf ? "단위: 1일·반차·반반차 (시간 단위 없음)" : "주말·공휴일 제외 자동 계산"}</span></div>
+      <label>잔여 확인</label><div class="muted" style="font-size:12px">현재 잔여 <b style="color:var(--ink)">${grant - used - pend}일</b> → 신청 후 <b style="color:var(--ink)">${grant - used - pend - days}일</b> (승인 전에는 승인대기로 표시)</div>
+      <label class="top">사유</label><textarea class="inp" rows="2">${t.cd === "CONDOL" ? "본인 결혼 (5일, 증빙 첨부)" : "개인 사유"}</textarea>
+      <label>업무 대행</label><select class="sel"><option>최유진 주임</option><option>문가온 사원</option><option>선택 안 함</option></select>
+      ${["CONDOL", "SICK", "OFFICIAL"].includes(t.cd) ? `<label>증빙</label><div><button class="btn sm">파일 첨부</button> <span class="hint">증빙 필요 휴가</span></div>` : ""}
+    </div></div>
+    <div class="panel-foot" style="display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line)"><button class="btn" data-tmp>임시저장</button><button class="btn primary" data-submit>상신</button></div></section>
+  <section class="panel"><div class="panel-head"><h2>결재선 <small>휴가 기본 결재선 자동 적용</small></h2>${GWUI.fixed()}</div>
+    <div class="panel-body"><div class="aline">
+      <div class="astep"><div class="k">기안</div><div class="who">${me.nm}</div><div class="sub">${G.dept(me.dept).nm}</div></div>
+      <div class="astep req"><span class="lk">🔒</span><div class="k">결재 · 필수</div><div class="who">${L.nm} ${L.pos}</div><div class="sub">소속 팀장</div></div>
+      <div class="astep ref req"><span class="lk">🔒</span><div class="k">참조</div><div class="who">관리팀</div><div class="sub">오세라 · 박서연</div></div></div>
+      <div class="hint">팀장 1단계 승인 + 관리팀 참조. 팀장 본인 신청은 상위 부서장(없으면 관리팀)이 승인. 결재선 추가·삭제는 전자결재 작성 화면에서 (필수 결재자는 삭제 불가).</div></div></section></div>`;
+}
+function cal() {
+  const first = new Date("2026-12-01T00:00:00"), start = 1 - first.getDay();
+  let cells = "일월화수목금토".split("").map(w => `<div class="wh">${w}</div>`).join("");
+  for (let i = start; i < start + 35; i++) {
+    const dt = new Date(2026, 11, i), ds = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    const inM = dt.getMonth() === 11, hol = G.holidays[ds];
+    const evs = inM ? G.decLeaves.filter(l => l.s <= ds && l.e >= ds && dt.getDay() % 6) : [];
+    cells += `<div class="${inM ? "" : "out"} ${dt.getDay() === 0 ? "sun" : ""} ${hol ? "hol" : ""} ${ds === G.TODAY ? "today" : ""}"><div class="dn"><span>${dt.getDate()}</span>${hol ? `<span style="font-weight:500;font-size:10px">${hol}</span>` : ""}</div>
+      ${evs.map(l => `<div class="ev lv ${l.pend ? "auto" : ""}" title="${G.user(l.uid).nm} ${l.type}"><b>${G.user(l.uid).nm}</b>${l.type}${l.pend ? " (대기)" : ""}</div>`).join("")}</div>`;
+  }
+  return `<section class="panel"><div class="panel-head"><h2>휴가 달력 <small>2026년 12월 · 승인 건 + 승인대기(점선)</small></h2>
+      <div class="actions"><select class="sel" style="width:130px"><option>전체 부서</option>${G.depts.filter(d => d.lv === 3).map(d => `<option>${d.nm}</option>`).join("")}</select><button class="btn sm">‹</button><button class="btn sm">›</button></div></div>
+    <div class="tbl-wrap"><div class="month" style="min-width:640px">${cells}</div></div>
+    <div class="panel-body" style="padding:10px 16px"><span class="hint">다른 사람에게는 사유 없이 휴가 종류만 표시 · 공휴일 관리 데이터 사용 · 외부직원은 대상 아님</span></div></section>`;
+}
+function status() {
+  const L = G.users.filter(u => u.kind !== "X" && u.st !== "퇴사");
+  return `<div class="notice info" style="margin-bottom:14px"><div>대상: <b>정직원·계약직원</b> (외부직원은 연차 미발생·휴가 메뉴 없음). 발생 = 근로기준법 입사일 기준 자동 + 관리팀 조정. 휴직자는 개인 휴직 비례 감소를 조정으로 입력. ${GWUI.fixed()}</div></div>
+  <section class="panel"><div class="panel-head"><h2>전사 연차 현황 <small>${L.length}명 · 2026.12.11 기준</small></h2><div class="actions"><button class="btn sm">촉진 통지 대상 ${L.filter(u => G.annualGrant(u.hire) - (G.usedMap[u.id] || 0) > 5).length}명</button><button class="btn sm primary">⤓ 엑셀</button></div></div>
+    <div class="tbl-wrap"><table class="grid cardify"><thead><tr><th>사번</th><th>이름</th><th>부서</th><th>종류</th><th>입사일</th><th class="num">발생</th><th class="num">조정</th><th class="num">사용</th><th class="num">대기</th><th class="num">잔여</th><th>사용률</th><th></th></tr></thead>
+    <tbody>${L.map(u => { const g = G.annualGrant(u.hire), adj = u.st === "휴직" ? -2 : 0, us = G.usedMap[u.id] || 0, p = G.pendMap[u.id] || 0, r = g + adj - us - p;
+      return `<tr><td data-label="사번" class="mono">${u.id}</td><td data-label="이름"><b>${u.nm}</b> ${u.st === "휴직" ? '<span class="badge st-leave">휴직</span>' : ""}</td><td data-label="부서">${G.dept(u.dept).nm}</td><td data-label="종류"><span class="badge kind-${u.kind}">${G.kindName[u.kind]}</span></td>
+        <td data-label="입사일" class="mono">${G.dot(u.hire)}</td><td data-label="발생" class="num">${g}</td><td data-label="조정" class="num">${adj ? `<span style="color:var(--over)">${adj}</span>` : "-"}</td><td data-label="사용" class="num">${us}</td><td data-label="대기" class="num">${p || "-"}</td>
+        <td data-label="잔여" class="num"><b>${r}</b>${r > 5 ? ' <span class="badge dd-soon" style="height:17px;font-size:10px">촉진</span>' : ""}</td>
+        <td data-label="사용률"><span class="mini-bar"><i style="width:${Math.min(100, us / g * 100)}%"></i></span></td><td data-label=""><button class="btn sm" data-adj>조정</button></td></tr>`; }).join("")}</tbody></table></div></section>`;
+}
+
+function render() {
+  document.getElementById("main").innerHTML = `
+  <div class="crumb">그룹웨어 › 휴가</div>
+  <div class="page-head"><div><h1>휴가</h1><div class="desc">연차 자동 발생(입사일 기준) · 1일·반차·반반차 · 팀장 승인 + 관리팀 참조</div></div></div>
+  <div class="panel" style="margin-bottom:14px"><div class="tabs">${[["my", "내 휴가"], ["req", "휴가 신청"], ["cal", "휴가 달력"], ...(role === "admin" ? [["status", "전사 연차 현황"]] : [])].map(([k, t]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${t}</button>`).join("")}</div></div>
+  ${{ my, req, cal, status }[tab]()}`;
+}
+if (ok) {
+  const main = document.getElementById("main");
+  main.addEventListener("click", e => {
+    const c = s => e.target.closest(s);
+    if (c("[data-tab]")) { tab = c("[data-tab]").dataset.tab; return render(); }
+    if (c("[data-lt]")) { rq.type = c("[data-lt]").dataset.lt; return render(); }
+    if (c("[data-submit]")) return GWUI.toast("휴가 문서를 상신했습니다 — 팀장 결재 대기, 관리팀 참조 (시안)");
+    if (c("[data-tmp]")) return GWUI.toast("임시저장했습니다 (시안)");
+    if (c("[data-cxl]")) return GWUI.toast("휴가 취소 결재 문서를 작성합니다 (시안)");
+    if (c("[data-recall]")) return GWUI.toast("다음 결재자가 처리하기 전이라 회수할 수 있습니다 (시안)");
+    if (c("[data-adj]")) return GWUI.toast("연차 조정(발생·차감) 입력 창 — 사유 필수 (시안)");
+  });
+  render();
+}
+</script>
+</body>
+</html>
