@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   1) .dev/pids.txt에 기록된 창을 하위 프로세스(Gradle, Java, Node)까지 함께 종료
-  2) 8080, 8081, 5173, 5174 포트를 아직 점유한 프로세스 종료 (IDE 등에서 따로 띄운 것 포함)
+  2) 8080, 8081, 5173, 5500 포트를 아직 점유한 프로세스 종료 (IDE 등에서 따로 띄운 것 포함)
   3) DB 컨테이너 중지 (docker compose down, 데이터 볼륨은 유지)
 
 .EXAMPLE
@@ -41,8 +41,8 @@ if (Test-Path $PidFile) {
 }
 
 # ---------------------------------------------------------------- 2. 남은 포트
-Write-Step '포트 8080, 8081, 5173, 5174 정리'
-foreach ($port in 8080, 8081, 5173, 5174) {
+Write-Step '포트 8080, 8081, 5173, 5500 정리'
+foreach ($port in 8080, 8081, 5173, 5500) {
     $conns = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
     foreach ($procId in ($conns | Select-Object -ExpandProperty OwningProcess -Unique)) {
         if ($procId -and $procId -ne 0) {

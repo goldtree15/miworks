@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
   로컬 개발 환경을 순서대로 기동한다.
-  DB(Docker) -> office-app(8080) -> homepage-app(8081) -> office-web(5173) -> homepage-web(5174)
+  DB(Docker) -> office-app(8080) -> homepage-app(8081) -> office-web(5173) -> homepage-web(5500)
 
 .DESCRIPTION
   - 각 앱은 별도 PowerShell 창에서 실행된다. 창을 닫으면 해당 앱이 종료된다.
@@ -31,6 +31,14 @@ New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
 function Write-Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host "    $msg" -ForegroundColor Green }
 function Write-Warn2($msg){ Write-Host "    $msg" -ForegroundColor Yellow }
+
+function Invoke-Native([scriptblock]$Block) {
+    # Windows PowerShell 5.1은 외부 명령의 stderr 출력(경고 포함)을 ErrorRecord로 바꾸고,
+    # ErrorActionPreference=Stop이면 그 자리에서 스크립트를 멈춘다.
+    # 외부 명령은 이 함수로 감싸 Continue로 실행하고, 성공 여부는 $LASTEXITCODE로 판단한다.
+    $ErrorActionPreference = 'Continue'
+    & $Block
+}
 
 function Assert-Command($name, $hint) {
     if (-not (Get-Command $name -ErrorAction SilentlyContinue)) {
@@ -74,7 +82,7 @@ Write-Step '사전 점검'
 Assert-Command 'docker' 'Docker Desktop 또는 Rancher Desktop을 설치하고 실행하세요.'
 Assert-Command 'java'   'JDK 21을 설치하고 PATH(또는 JAVA_HOME)를 설정하세요.'
 if (-not $NoWeb) { Assert-Command 'npm' 'Node.js 20 이상을 설치하세요.' }
-docker info *> $null
+Invoke-Native { docker info *> $null }
 if ($LASTEXITCODE -ne 0) { throw 'Docker 엔진이 실행 중이 아닙니다. Docker/Rancher Desktop을 먼저 켜세요.' }
 Write-Ok ('docker, java' + $(if (-not $NoWeb) { ', npm' } else { '' }) + ' 확인')
 
@@ -82,7 +90,7 @@ Write-Ok ('docker, java' + $(if (-not $NoWeb) { ', npm' } else { '' }) + ' 확�
 Write-Step '1/5 PostgreSQL (Docker, 호스트 5433)'
 Push-Location (Join-Path $Root 'docker')
 try {
-    docker compose up -d
+    Invoke-Native { docker compose up -d }
     if ($LASTEXITCODE -ne 0) { throw 'docker compose up 실패' }
 } finally { Pop-Location }
 
@@ -90,7 +98,7 @@ $deadline = (Get-Date).AddSeconds($DbTimeoutSec)
 Write-Host "    DB healthcheck 대기 중 (최대 ${DbTimeoutSec}초)" -NoNewline
 $healthy = $false
 while ((Get-Date) -lt $deadline) {
-    $status = (docker inspect -f '{{.State.Health.Status}}' miworks-postgres 2>$null)
+    $status = Invoke-Native { docker inspect -f '{{.State.Health.Status}}' miworks-postgres 2>$null }
     if ($status -eq 'healthy') { $healthy = $true; break }
     Write-Host '.' -NoNewline
     Start-Sleep -Seconds 2
@@ -126,13 +134,13 @@ if ($NoHomepage) {
 # ---------------------------------------------------------------- 4~5. React
 $webs = @()
 if (-not $NoWeb) {
-    $webs += @{ Name = 'office-web'; Port = 5173 }
-    if (-not $NoHomepage) { $webs += @{ Name = 'homepage-web'; Port = 5174 } }
+    $webs += @{ Name = 'office-web'; Url = 'http://localhost:5173/' }
+    if (-not $NoHomepage) { $webs += @{ Name = 'homepage-web'; Url = 'http://127.0.0.1:5500/' } }
 }
 $i = 4
 foreach ($w in $webs) {
-    Write-Step "$i/5 $($w.Name) ($($w.Port))"
-    $url = "http://localhost:$($w.Port)/"
+    Write-Step "$i/5 $($w.Name) ($($w.Url))"
+    $url = $w.Url
     if (Test-Url $url) {
         Write-Warn2 '이미 실행 중이라 건너뜁니다.'
     } else {
@@ -151,11 +159,11 @@ Write-Host '    office-app   : http://localhost:8080/api/health'
 if (-not $NoHomepage) { Write-Host '    homepage-app : http://localhost:8081/api/health' }
 if (-not $NoWeb) {
     Write-Host '    office-web   : http://localhost:5173'
-    if (-not $NoHomepage) { Write-Host '    homepage-web : http://localhost:5174' }
+    if (-not $NoHomepage) { Write-Host '    homepage-web : http://127.0.0.1:5500' }
 }
 Write-Host '    종료: scripts\dev-down.cmd'
 
 if ($Open -and -not $NoWeb) {
     Start-Process 'http://localhost:5173'
-    if (-not $NoHomepage) { Start-Process 'http://localhost:5174' }
+    if (-not $NoHomepage) { Start-Process 'http://127.0.0.1:5500' }
 }
