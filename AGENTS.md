@@ -13,5 +13,10 @@ Cursor/에이전트용 프로젝트 지침. 상세 스택·역할 분담은 `CLA
 - `master`, `develop`에 직접 푸시하지 않는다. 긴급 수정은 `master`에서 `hotfix/*` → `master`, `develop` 모두 반영.
 - 상세: `docs/git-branch-strategy.md` (Cursor 규칙: `.cursor/rules/git-branch-strategy.mdc`)
 
+## Flyway 마이그레이션
+- SQL은 `common/src/main/resources/db/migration/` 아래 `table/`(DDL)과 `data/`(초기·기준 데이터 DML)로 나눠 둔다. 한 파일에 섞지 않는다.
+- 버전 번호는 두 폴더를 통틀어 하나의 순번이다(최대 번호 + 1). 적용된 파일은 수정하지 않는다.
+- 상세: `docs/db-migration.md` (Cursor 규칙: `.cursor/rules/db-migration.mdc`)
+
 ## 스킬
 - `interview-me`: Addy Osmani agent-skills. 요구사항이 모호할 때 한 질문씩 인터뷰한다.

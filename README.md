@@ -30,7 +30,7 @@ miworks/
 └─ README.md
 ```
 
-- Flyway SQL: `common/src/main/resources/db/migration/`
+- Flyway SQL: `common/src/main/resources/db/migration/` 아래 `table/`(DDL), `data/`(시드 DML). 규칙: `docs/db-migration.md`
 - **office-app**만 기동 시 Flyway 마이그레이션 실행
 - **homepage-app**은 Flyway 비활성 (`spring.flyway.enabled=false`)
 - `internal/*-mockup-src/`는 고객 시연용 정적 프로토타입 원본이다. 브라우저로 `index.html`을 열면 되고, 프로덕션 React(`office-web` 등)와는 분리되어 있다.
