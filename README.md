@@ -67,7 +67,7 @@ cd C:\Dev\miworks
 scripts\dev-up.cmd
 ```
 
-순서: DB(`docker compose up -d`, healthcheck 대기) → office-app(8080, `/api/health` 대기) → homepage-app(8081) → office-web(5173) → homepage-web(5174)
+순서: DB(`docker compose up -d`, healthcheck 대기) → office-app(8080, `/api/health` 대기) → homepage-app(8081) → office-web(5173) → homepage-web(5500)
 
 - 각 앱은 별도 PowerShell 창(`miworks: <앱 이름>`)에서 뜨며, 창에서 로그를 볼 수 있습니다.
 - 이미 응답 중인 앱은 건너뛰고, `node_modules`가 없으면 `npm install`을 먼저 실행합니다.
