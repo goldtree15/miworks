@@ -1,0 +1,14 @@
+# 테스트 전용: Testcontainers PostgreSQL(@ServiceConnection)에 common의 Flyway 마이그레이션을 적용한다.
+# (운영·로컬의 homepage-app은 Flyway를 실행하지 않는다)
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
