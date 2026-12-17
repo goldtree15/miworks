@@ -1,0 +1,14 @@
+---
+description: Git 브랜치 전략 (master/develop/feature/hotfix)
+alwaysApply: true
+---
+
+# Git 브랜치 규칙
+
+상세: `docs/git-branch-strategy.md`
+
+- 운영 브랜치는 `master`(기본 브랜치), 개발 브랜치는 `develop`이다. `main`은 더 이상 쓰지 않는다.
+- 새 작업 브랜치(`feature/*`, `cursor/*`)는 항상 `develop`에서 만들고, PR의 base도 `develop`으로 한다.
+- `master`, `develop`에 직접 커밋·푸시하지 않는다. PR로만 합친다.
+- 운영 긴급 수정은 `master`에서 `hotfix/*`를 만들고, `master`와 `develop` 모두에 합친다.
+- `develop` → `master` 릴리스 PR과 태그는 사용자가 직접 승인한다.
