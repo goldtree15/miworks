@@ -22,4 +22,4 @@ CREATE TABLE tb_cm_menu_m (
 CREATE INDEX ix_cm_menu_sys_sort ON tb_cm_menu_m (sys_cd, sort_ord);
 CREATE INDEX ix_cm_menu_upper ON tb_cm_menu_m (upper_menu_cd);
 
-COMMENT ON TABLE tb_cm_menu_m IS '공통 메뉴 마스터(트리). sys_cd = CM/GW/ERP/HP';
+COMMENT ON TABLE tb_cm_menu_m IS '공통 메뉴 마스터(트리). sys_cd = 공통코드 SYS(CM/GW/ERP/HP). 모듈 할당 module_cd도 동일 SYS 재참조';

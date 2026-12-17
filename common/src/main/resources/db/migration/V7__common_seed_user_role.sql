@@ -79,7 +79,8 @@ INSERT INTO tb_cm_role_menu_s (
     ('MGMT',   'ERP_HOME', 'Y', 'Y', 'Y', 'N', 'Y', 'admin', 'admin');
 
 -- ---------------------------------------------------------------------------
--- 6) Module grants
+-- 6) Module grants — module_cd values are SYS codes (same as menu.sys_cd)
+--    Common-code group SYS only. MODULE_TP / AUTH_MODULE groups are retired.
 -- ---------------------------------------------------------------------------
 INSERT INTO tb_cm_user_module_s (
     login_id, module_cd, start_date, end_date,
