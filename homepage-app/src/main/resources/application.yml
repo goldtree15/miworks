@@ -13,6 +13,16 @@ management:
       exposure:
         include: health,info
 
+# 홈페이지 문의 접수(제안). 상세: docs/decisions.md
+miworks:
+  inquiry:
+    # 신뢰할 수 있는 프록시(로드밸런서 등) 뒤에 있을 때만 true. true면 X-Forwarded-For 마지막 값을 IP로 사용
+    trust-forwarded-for: false
+    rate-limit:
+      enabled: true
+      max-requests: 5
+      window: 10m
+
 ---
 spring:
   config:
