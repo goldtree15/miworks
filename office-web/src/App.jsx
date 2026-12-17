@@ -1,12 +1,13 @@
-import './App.css'
+import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
+import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
 
-function App() {
-  return (
-    <main className="app">
-      <h1>miworks</h1>
-      <p>사내 시스템 (office-web) 스캐폴드</p>
-    </main>
-  )
+const router = createBrowserRouter([
+  { path: '/', element: <HomePage /> },
+  { path: '/login', element: <LoginPage /> },
+  { path: '*', element: <Navigate to="/login" replace /> },
+])
+
+export default function App() {
+  return <RouterProvider router={router} />
 }
-
-export default App
