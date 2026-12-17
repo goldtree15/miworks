@@ -93,4 +93,4 @@ COMMENT ON TABLE tb_cm_role_m IS '역할: ADMIN=시스템어드민(시스템관�
 COMMENT ON TABLE tb_cm_role_menu_s IS '역할-메뉴 CRUD 권한';
 COMMENT ON TABLE tb_cm_user_role_s IS '사용자-역할';
 COMMENT ON TABLE tb_cm_user_module_s IS '사용자-모듈 사용권한 할당(Q-131). 회수 시 행 유지';
-COMMENT ON COLUMN tb_cm_user_module_s.module_cd IS '공통코드 SYS 재참조(CM/GW/ERP/HP). MODULE_TP·AUTH_MODULE 폐기 — 별도 모듈 그룹 금지';
+COMMENT ON COLUMN tb_cm_user_module_s.module_cd IS '공통코드 SYS_CD 재참조(CM/GW/ERP/HP). MODULE_TP·AUTH_MODULE 폐기 — 별도 모듈 그룹 금지';
