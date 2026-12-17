@@ -6,7 +6,7 @@ CREATE TABLE tb_cm_role_m (
     seq          BIGINT        GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     role_cd      CHAR(10)      NOT NULL,
     role_nm      VARCHAR(50)   NOT NULL,
-    role_desc    VARCHAR(200),
+    role_desc    VARCHAR(1000),
     use_yn       CHAR(1)       NOT NULL DEFAULT 'Y',
     reg_id       VARCHAR(20)   NOT NULL,
     reg_dt       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -19,7 +19,7 @@ CREATE TABLE tb_cm_code_d (
     group_cd     CHAR(10)      NOT NULL,
     code_cd      CHAR(10)      NOT NULL,
     code_nm      VARCHAR(50)   NOT NULL,
-    code_desc    VARCHAR(200),
+    code_desc    VARCHAR(1000),
     sort_ord     INT           NOT NULL DEFAULT 0,
     use_yn       CHAR(1)       NOT NULL DEFAULT 'Y',
     reg_id       VARCHAR(20)   NOT NULL,
