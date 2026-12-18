@@ -1,5 +1,5 @@
 -- 공통코드 관리 메뉴와 권한.
--- 업무 API 권한은 메뉴 CRUD 권한표(tb_cm_role_menu_s) + 모듈 권한(tb_cm_user_module_s)으로 서버가 검사한다(docs/backend-guide.md).
+-- 업무 API 권한은 메뉴 CRUD 권한표(tb_cm_role_menu_s) + 모듈 권한(tb_cm_user_module_s)으로 서버가 검사한다(docs/api-guide.md).
 -- 메뉴의 sys_cd(CM)에 대한 모듈 권한이 있어야 메뉴가 열리므로, 시스템어드민 시드 계정(admin)에 CM 모듈을 부여한다.
 
 INSERT INTO tb_cm_menu_m (menu_cd, menu_nm, upper_menu_cd, sys_cd, menu_uri, sort_ord, use_yn, reg_id, upd_id)

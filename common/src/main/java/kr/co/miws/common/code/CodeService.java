@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
- * 공통코드 그룹·상세 관리. 기준 CRUD 템플릿(docs/backend-guide.md)의 예시 구현이다.
+ * 공통코드 그룹·상세 관리. 기준 CRUD 템플릿(docs/api-guide.md)의 예시 구현이다.
  * 물리 삭제는 하지 않는다(사용 중지 = use_yn 'N'). 등록·수정은 감사 로그를 남긴다.
  */
 @Service
