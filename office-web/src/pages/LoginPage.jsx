@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react'
-import { login as loginRequest } from '../api/auth.js'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ApiError } from '../api/client.js'
+import { sessionApi } from '../api/session.js'
+import { useSession } from '../app/session.jsx'
 import AuthLayout from '../layouts/AuthLayout.jsx'
 import './LoginPage.css'
 
 const SAVED_ID_KEY = 'miworks.office.loginId'
 
+/** 로그인 후 돌아갈 경로. 다른 사이트로 가지 않도록 '/'로 시작하는 앱 안 경로만 받는다. */
+function safeNext(value) {
+  return value && value.startsWith('/') && !value.startsWith('//') ? value : null
+}
+
 export default function LoginPage() {
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const next = safeNext(params.get('next'))
+  const { signIn } = useSession()
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -35,27 +47,40 @@ export default function LoginPage() {
 
   async function onSubmit(event) {
     event.preventDefault()
+    const id = loginId.trim()
+    if (!id || !password) {
+      setStatus({ kind: 'error', message: '사용자 ID와 비밀번호를 입력해 주세요.' })
+      return
+    }
     setSubmitting(true)
     setStatus(null)
 
-    const result = await loginRequest({ loginId, password })
-    setSubmitting(false)
-
-    if (result.ok) {
-      try {
-        if (saveId) localStorage.setItem(SAVED_ID_KEY, loginId.trim())
-        else localStorage.removeItem(SAVED_ID_KEY)
-      } catch {
-        /* ignore */
-      }
-      setStatus({ kind: 'stub', message: '로그인되었습니다.' })
+    let user
+    try {
+      user = await sessionApi.login(id, password)
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e
+      setSubmitting(false)
+      // INVALID_CREDENTIALS·ACCOUNT_LOCKED·ACCOUNT_DISABLED 모두 서버 message를 그대로 보여 준다.
+      setStatus({ kind: 'error', message: e.message })
       return
     }
 
-    setStatus({
-      kind: result.stub ? 'stub' : 'error',
-      message: result.message,
-    })
+    try {
+      if (saveId) localStorage.setItem(SAVED_ID_KEY, id)
+      else localStorage.removeItem(SAVED_ID_KEY)
+    } catch {
+      /* ignore */
+    }
+
+    const menus = await signIn(user).catch(() => [])
+    setSubmitting(false)
+    const target = next || menus.find((m) => m.menuUri)?.menuUri || '/'
+    if (user.pwInitYn === 'Y' || user.pwExpiredYn === 'Y') {
+      navigate(`/password?next=${encodeURIComponent(target)}`, { replace: true })
+    } else {
+      navigate(target, { replace: true })
+    }
   }
 
   return (

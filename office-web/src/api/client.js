@@ -4,6 +4,7 @@
  *
  * - 세션 쿠키 방식: credentials 'same-origin', 토큰 저장 없음
  * - 상태 변경(POST·PUT·PATCH·DELETE)에 X-XSRF-TOKEN 헤더 자동 첨부, 쿠키가 없으면 먼저 발급
+ * - CSRF 쿠키가 없으면 앱 시작 때 GET /api/auth/csrf 1회(ensureCsrfOnStart)
  * - 403 CSRF_INVALID면 토큰을 다시 받아 1회 재시도
  * - 401 → onUnauthenticated, 403 PASSWORD_CHANGE_REQUIRED → onPasswordChangeRequired (setApiHandlers로 등록)
  * - 실패는 ApiError로 throw: { status, code, message, fieldErrors }
@@ -44,6 +45,20 @@ function readCookie(name) {
 export async function refreshCsrf() {
   await fetch(CSRF_PATH, { credentials: 'same-origin' })
   return readCookie(CSRF_COOKIE)
+}
+
+let csrfStartOnce = null
+
+/** 앱 시작: CSRF 쿠키가 없으면 GET /api/auth/csrf를 1회 호출한다(docs/api-guide.md 7장). */
+export function ensureCsrfOnStart() {
+  if (readCookie(CSRF_COOKIE)) return Promise.resolve(readCookie(CSRF_COOKIE))
+  if (!csrfStartOnce) {
+    csrfStartOnce = refreshCsrf().catch(() => {
+      csrfStartOnce = null
+      return null
+    })
+  }
+  return csrfStartOnce
 }
 
 /** 검색 조건 객체 → 쿼리 문자열. null·undefined·'' 는 뺀다. */
