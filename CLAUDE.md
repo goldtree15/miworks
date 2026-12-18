@@ -53,6 +53,7 @@
 - `docs/handoff.md`: 세션 인수인계
 - `docs/intent/`: 인터뷰로 확정한 의도(Why, Out of scope)
 - `docs/git-branch-strategy.md`: 브랜치 전략
+- `docs/db-naming-guide.md`: DB 명명규칙(공동작업자용 가이드)
 
 ## 작업 환경
 - 메인 PC(IntelliJ)와 태블릿 원격을 번갈아 쓴다. 상태는 모두 git과 `docs/`에 남긴다.
