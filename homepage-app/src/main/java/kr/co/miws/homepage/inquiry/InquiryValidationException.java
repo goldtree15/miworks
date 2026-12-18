@@ -1,5 +1,6 @@
 package kr.co.miws.homepage.inquiry;
 
+import kr.co.miws.common.api.ApiError;
 import java.util.List;
 
 public class InquiryValidationException extends RuntimeException {

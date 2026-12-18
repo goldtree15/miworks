@@ -1,6 +1,8 @@
 package kr.co.miws.homepage.inquiry;
 
 import java.util.List;
+import kr.co.miws.common.api.ApiError;
+import kr.co.miws.common.api.ErrorCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -20,13 +22,13 @@ public class InquiryExceptionHandler {
     @ExceptionHandler(InquiryValidationException.class)
     public ResponseEntity<ApiError> validation(InquiryValidationException e) {
         return ResponseEntity.badRequest().body(
-                new ApiError(ApiError.VALIDATION_FAILED, "입력 값을 확인해 주세요.", e.getFieldErrors()));
+                new ApiError(ErrorCode.VALIDATION_FAILED.name(), "입력 값을 확인해 주세요.", e.getFieldErrors()));
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, HttpMediaTypeNotSupportedException.class})
     public ResponseEntity<ApiError> unreadable(Exception e) {
         return ResponseEntity.badRequest().body(
-                new ApiError(ApiError.INVALID_REQUEST, "요청 형식이 올바르지 않습니다.", List.of()));
+                new ApiError(ErrorCode.INVALID_REQUEST.name(), "요청 형식이 올바르지 않습니다.", List.of()));
     }
 
     @ExceptionHandler(RateLimitExceededException.class)
@@ -35,6 +37,6 @@ public class InquiryExceptionHandler {
         long seconds = Math.max(1, (e.getRetryAfter().toMillis() + 999) / 1000);
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
-                .body(new ApiError(ApiError.RATE_LIMITED, "잠시 후 다시 시도해 주세요.", List.of()));
+                .body(new ApiError(ErrorCode.RATE_LIMITED.name(), "잠시 후 다시 시도해 주세요.", List.of()));
     }
 }

@@ -84,8 +84,8 @@ class AuthApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.loginId").value("admin"))
                 .andExpect(jsonPath("$.roles[0]").value("ADMIN"))
-                .andExpect(jsonPath("$.modules").value(org.hamcrest.Matchers.containsInAnyOrder("ERP", "GW")))
-                .andExpect(jsonPath("$.passwordChangeRequired").value(false))
+                .andExpect(jsonPath("$.modules").value(org.hamcrest.Matchers.containsInAnyOrder("CM", "ERP", "GW")))
+                .andExpect(jsonPath("$.pwInitYn").value("N"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
         assertThat(auditCount("LOGIN", "SUCCESS")).isEqualTo(1);
         assertThat(jdbc.queryForObject(
@@ -111,7 +111,8 @@ class AuthApiTest {
             login("emp01", "Wrong#999")
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
-                    .andExpect(jsonPath("$.remainingAttempts").value(5 - i));
+                    .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("남은 시도 " + (5 - i) + "회")))
+                    .andExpect(jsonPath("$.fieldErrors").isArray());
         }
         login("emp01", "Wrong#999")
                 .andExpect(status().isLocked())
@@ -137,7 +138,7 @@ class AuthApiTest {
         login("nobody", PW)
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
-                .andExpect(jsonPath("$.remainingAttempts").doesNotExist());
+                .andExpect(jsonPath("$.message").value(AuthService.BAD_CREDENTIALS_MESSAGE));
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM tb_cm_audit_h WHERE login_id IS NULL AND reg_id = 'ANONYMOUS' AND action_desc = 'UNKNOWN_ID'",
                 Integer.class)).isEqualTo(1);
@@ -171,7 +172,7 @@ class AuthApiTest {
         Session s = loginOk("emp01");
         mvc.perform(get("/api/auth/me").session(s.http()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.passwordChangeRequired").value(true));
+                .andExpect(jsonPath("$.pwInitYn").value("Y"));
         mvc.perform(get("/api/some-business").session(s.http()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
@@ -182,7 +183,7 @@ class AuthApiTest {
 
         changePassword(s, PW, NEW_PW)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.passwordChangeRequired").value(false));
+                .andExpect(jsonPath("$.pwInitYn").value("N"));
         mvc.perform(get("/api/some-business").session(s.http()))
                 .andExpect(status().isNotFound());
         assertThat(jdbc.queryForObject(
@@ -230,7 +231,7 @@ class AuthApiTest {
     void 비밀번호_90일_경과면_passwordExpired_유지하면_갱신() throws Exception {
         jdbc.update("UPDATE tb_cm_user_m SET pw_chg_dt = CURRENT_TIMESTAMP - INTERVAL '91 days' WHERE login_id='emp01'");
         MvcResult r = login("emp01", PW).andExpect(status().isOk())
-                .andExpect(jsonPath("$.passwordExpired").value(true)).andReturn();
+                .andExpect(jsonPath("$.pwExpiredYn").value("Y")).andReturn();
         Session s = new Session((MockHttpSession) r.getRequest().getSession(false),
                 r.getResponse().getCookie("XSRF-TOKEN"));
         // 알람만 하고 업무 API는 막지 않는다
@@ -238,9 +239,9 @@ class AuthApiTest {
         mvc.perform(post("/api/auth/password/keep").session(s.http()).cookie(s.csrf())
                         .header("X-XSRF-TOKEN", s.csrf().getValue()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.passwordExpired").value(false));
+                .andExpect(jsonPath("$.pwExpiredYn").value("N"));
         assertThat(auditCount("PW_KEEP", "SUCCESS")).isEqualTo(1);
-        login("emp01", PW).andExpect(jsonPath("$.passwordExpired").value(false));
+        login("emp01", PW).andExpect(jsonPath("$.pwExpiredYn").value("N"));
     }
 
     @Test

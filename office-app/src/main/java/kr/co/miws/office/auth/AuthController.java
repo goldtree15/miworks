@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
+import kr.co.miws.office.permission.LoginOnly;
+import kr.co.miws.office.permission.PublicApi;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -44,9 +46,10 @@ public class AuthController {
         this.csrfTokenRepository = csrfTokenRepository;
     }
 
+    @PublicApi
     @PostMapping("/login")
     public LoginUser login(@RequestBody LoginRequest body, HttpServletRequest req, HttpServletResponse res) {
-        LoginUser user = authService.login(body.loginId(), body.password(), ClientInfo.from(req));
+        LoginUser user = authService.login(body.loginId(), body.password());
         // 세션 고정 공격 방지: 기존 세션이 있으면 ID를 바꾼다.
         if (req.getSession(false) != null) {
             req.changeSessionId();
@@ -58,21 +61,24 @@ public class AuthController {
         return user;
     }
 
+    @LoginOnly
     @GetMapping("/me")
     public LoginUser me(@AuthenticationPrincipal LoginUser user) {
         return user;
     }
 
     /** CSRF 쿠키(XSRF-TOKEN)를 받기 위한 호출. 로그인 전에도 쓸 수 있다. */
+    @PublicApi
     @GetMapping("/csrf")
     public ResponseEntity<Void> csrf() {
         return ResponseEntity.noContent().build();
     }
 
+    @LoginOnly
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@AuthenticationPrincipal LoginUser user,
                                        HttpServletRequest req, HttpServletResponse res) {
-        authService.logout(user, ClientInfo.from(req));
+        authService.logout(user);
         HttpSession session = req.getSession(false);
         if (session != null) {
             session.invalidate();
@@ -82,21 +88,23 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @LoginOnly
     @PostMapping("/password")
     public LoginUser changePassword(@AuthenticationPrincipal LoginUser user,
                                     @RequestBody PasswordChangeRequest body,
                                     HttpServletRequest req, HttpServletResponse res) {
         LoginUser updated = authService.changePassword(
-                user, body.currentPassword(), body.newPassword(), ClientInfo.from(req));
+                user, body.currentPassword(), body.newPassword());
         req.changeSessionId();
         storeInSession(updated, req, res);
         return updated;
     }
 
+    @LoginOnly
     @PostMapping("/password/keep")
     public LoginUser keepPassword(@AuthenticationPrincipal LoginUser user,
                                   HttpServletRequest req, HttpServletResponse res) {
-        LoginUser updated = authService.keepPassword(user, ClientInfo.from(req));
+        LoginUser updated = authService.keepPassword(user);
         storeInSession(updated, req, res);
         return updated;
     }
@@ -109,7 +117,7 @@ public class AuthController {
         contextRepository.saveContext(context, req, res);
     }
 
-    /** ROLE_{역할}, MODULE_{모듈}. 업무 API는 이 권한으로 서버에서 검사한다. */
+    /** ROLE_{역할}, MODULE_{모듈}. 업무 API 권한은 @MenuAuth로 검사하고, 이 값은 참고용이다. */
     static List<SimpleGrantedAuthority> authorities(LoginUser user) {
         return java.util.stream.Stream.concat(
                         user.roles().stream().map(r -> "ROLE_" + r),
