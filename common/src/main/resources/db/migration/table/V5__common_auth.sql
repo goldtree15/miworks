@@ -1,13 +1,13 @@
--- DRAFT: role, role-menu, user-role, user-module auth. Do not apply to production until design review.
--- Design: Project store docs/common-tables-design.md §4
--- Depends on: V2 tb_cm_user_m, V4 tb_cm_menu_m
+-- 역할, 역할-메뉴, 사용자-역할, 사용자-모듈 사용권한.
+-- 설계: docs/common-tables-design.md §4 · 규칙: docs/db-naming-rules.md
+-- 선행: table/V2 tb_cm_user_m, table/V4 tb_cm_menu_m
 
 CREATE TABLE tb_cm_role_m (
     seq          BIGINT        GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    role_cd      CHAR(10)      NOT NULL,
+    role_cd      VARCHAR(20)   NOT NULL,
     role_nm      VARCHAR(50)   NOT NULL,
     role_desc    VARCHAR(1000),
-    use_yn       CHAR(1)       NOT NULL DEFAULT 'Y',
+    use_yn       VARCHAR(1)    NOT NULL DEFAULT 'Y',
     reg_id       VARCHAR(20)   NOT NULL,
     reg_dt       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     upd_id       VARCHAR(20)   NOT NULL,
@@ -18,13 +18,13 @@ CREATE TABLE tb_cm_role_m (
 
 CREATE TABLE tb_cm_role_menu_s (
     seq          BIGINT        GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    role_cd      CHAR(10)      NOT NULL,
-    menu_cd      CHAR(10)      NOT NULL,
-    read_yn      CHAR(1)       NOT NULL DEFAULT 'Y',
-    create_yn    CHAR(1)       NOT NULL DEFAULT 'N',
-    update_yn    CHAR(1)       NOT NULL DEFAULT 'N',
-    delete_yn    CHAR(1)       NOT NULL DEFAULT 'N',
-    use_yn       CHAR(1)       NOT NULL DEFAULT 'Y',
+    role_cd      VARCHAR(20)   NOT NULL,
+    menu_cd      VARCHAR(20)   NOT NULL,
+    read_yn      VARCHAR(1)    NOT NULL DEFAULT 'Y',
+    create_yn    VARCHAR(1)    NOT NULL DEFAULT 'N',
+    update_yn    VARCHAR(1)    NOT NULL DEFAULT 'N',
+    delete_yn    VARCHAR(1)    NOT NULL DEFAULT 'N',
+    use_yn       VARCHAR(1)    NOT NULL DEFAULT 'Y',
     reg_id       VARCHAR(20)   NOT NULL,
     reg_dt       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     upd_id       VARCHAR(20)   NOT NULL,
@@ -44,8 +44,8 @@ CREATE INDEX ix_cm_role_menu_menu ON tb_cm_role_menu_s (menu_cd);
 CREATE TABLE tb_cm_user_role_s (
     seq          BIGINT        GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     login_id     VARCHAR(20)   NOT NULL,
-    role_cd      CHAR(10)      NOT NULL,
-    use_yn       CHAR(1)       NOT NULL DEFAULT 'Y',
+    role_cd      VARCHAR(20)   NOT NULL,
+    use_yn       VARCHAR(1)    NOT NULL DEFAULT 'Y',
     reg_id       VARCHAR(20)   NOT NULL,
     reg_dt       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     upd_id       VARCHAR(20)   NOT NULL,
@@ -61,16 +61,16 @@ CREATE INDEX ix_cm_user_role_role ON tb_cm_user_role_s (role_cd);
 CREATE TABLE tb_cm_user_module_s (
     seq             BIGINT         GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     login_id        VARCHAR(20)    NOT NULL,
-    module_cd       CHAR(10)       NOT NULL,
+    module_cd       VARCHAR(20)    NOT NULL,
     start_date      DATE           NOT NULL DEFAULT CURRENT_DATE,
     end_date        DATE,
-    grant_reason    VARCHAR(200)   NOT NULL,
+    grant_desc      VARCHAR(1000)  NOT NULL,
     grant_id        VARCHAR(20)    NOT NULL,
     grant_dt        TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     revoke_id       VARCHAR(20),
     revoke_dt       TIMESTAMP,
-    revoke_reason   VARCHAR(200),
-    use_yn          CHAR(1)        NOT NULL DEFAULT 'Y',
+    revoke_desc     VARCHAR(1000),
+    use_yn          VARCHAR(1)     NOT NULL DEFAULT 'Y',
     reg_id          VARCHAR(20)    NOT NULL,
     reg_dt          TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     upd_id          VARCHAR(20)    NOT NULL,
@@ -82,7 +82,7 @@ CREATE TABLE tb_cm_user_module_s (
     CONSTRAINT fk_cm_user_module_revoke FOREIGN KEY (revoke_id) REFERENCES tb_cm_user_m (login_id)
 );
 
--- One active (non-revoked) assignment per user+module
+-- 사용자+모듈당 회수되지 않은 할당은 1건
 CREATE UNIQUE INDEX uk_cm_user_module_active
     ON tb_cm_user_module_s (login_id, module_cd)
     WHERE revoke_dt IS NULL;
@@ -94,3 +94,5 @@ COMMENT ON TABLE tb_cm_role_menu_s IS '역할-메뉴 CRUD 권한';
 COMMENT ON TABLE tb_cm_user_role_s IS '사용자-역할';
 COMMENT ON TABLE tb_cm_user_module_s IS '사용자-모듈 사용권한 할당(Q-131). 회수 시 행 유지';
 COMMENT ON COLUMN tb_cm_user_module_s.module_cd IS '공통코드 SYS_CD 재참조(CM/GW/ERP/HP). MODULE_TP·AUTH_MODULE 폐기 — 별도 모듈 그룹 금지';
+COMMENT ON COLUMN tb_cm_user_module_s.grant_desc IS '부여 사유(_desc, VARCHAR(1000))';
+COMMENT ON COLUMN tb_cm_user_module_s.revoke_desc IS '회수 사유(_desc, VARCHAR(1000))';

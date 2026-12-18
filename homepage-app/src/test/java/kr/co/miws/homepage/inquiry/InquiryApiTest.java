@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -101,7 +100,7 @@ class InquiryApiTest {
 
     @Test
     void 정상_제출하면_201과_접수번호를_돌려주고_저장한다() throws Exception {
-        LocalDateTime before = LocalDateTime.now(ZoneOffset.UTC).minusSeconds(5);
+        LocalDateTime before = LocalDateTime.now(InquiryService.SEOUL).minusSeconds(5);
         String json = submit(validBody())
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.inquiryNo").exists())
@@ -115,7 +114,7 @@ class InquiryApiTest {
         assertThat(res.get("receivedAt").asText()).endsWith("+09:00");
 
         HpInquiry row = repository.findByInquiryNo(no).orElseThrow();
-        assertThat(row.getInquirySt()).isEqualTo("REQ");
+        assertThat(row.getInquirySts()).isEqualTo("REQ");
         assertThat(row.getLangTp()).isEqualTo("KO");
         assertThat(row.getInquiryTp()).isEqualTo("POPUP");
         assertThat(row.getConsentYn()).isEqualTo("Y");
@@ -124,7 +123,7 @@ class InquiryApiTest {
         assertThat(row.getUpdId()).isEqualTo("HP_GUEST");
         assertThat(row.getPiDelYn()).isEqualTo("N");
         assertThat(row.getUseYn()).isEqualTo("Y");
-        assertThat(row.getExpireDt()).isNull();
+        assertThat(row.getExpireDate()).isNull();
         assertThat(row.getCompanyNm()).isEqualTo("테스트상사");
         assertThat(row.getRegionNm()).isNull();
         assertThat(row.getConsentVer()).isEqualTo("2026-12");
@@ -264,7 +263,7 @@ class InquiryApiTest {
             String today = java.time.LocalDate.now(InquiryService.SEOUL).format(DateTimeFormatter.BASIC_ISO_DATE);
             assertThat(nos).allSatisfy(no -> assertThat(no).matches("INQ-" + today + "-\\d{4}"));
             Integer last = jdbc.queryForObject(
-                    "SELECT last_no FROM tb_hp_inquiry_no_seq WHERE base_dt = ?::date", Integer.class,
+                    "SELECT issue_cnt FROM tb_cm_numbering_m WHERE numbering_tp = 'INQ' AND sub_tp = '-' AND base_date = ?::date", Integer.class,
                     java.time.LocalDate.now(InquiryService.SEOUL).toString());
             Integer stored = jdbc.queryForObject(
                     "SELECT COUNT(*) FROM tb_hp_inquiry_m WHERE inquiry_no LIKE ?", Integer.class,

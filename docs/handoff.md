@@ -1,5 +1,16 @@
 # handoff
 
+## 2026-12-18 DB 명명규칙 확정 · 초기 SQL 재작성 · KST 전환 (Claude, 브랜치 `claude/db-naming-rules`, 로컬 커밋만)
+
+- 명명규칙 확정: 공동작업자용 가이드 `docs/db-naming-guide.md`(PR #23, develop 머지). 결정 요약은 `docs/decisions.md` D-NAME-1~10.
+- **초기 Flyway SQL 재작성(1회성 예외)**: table/V1~V9, data/V1~V4를 확정 규칙대로 다시 썼다. `schema_marker` 제거, 채번은 공통 `tb_cm_numbering_m`. 상세 `docs/db-migration.md` 「초기 SQL 재작성」.
+- 코드: `HpInquiry`(inquiry_sts·inquiry_cont·expire_date, CHAR trim 제거), `InquiryNoGenerator`(공통 채번 UPSERT, numbering_tp=INQ), `AuditLogger`(action_desc·target_tp·reg_dt, 로그인 전 reg_id=ANONYMOUS), `CmUser`·`AuthService`(VARCHAR, TRIM 제거), KST 전환(yml `time_zone: Asia/Seoul`, Hikari `SET TIME ZONE 'Asia/Seoul'`, `Clock`/`LocalDateTime.now`를 Asia/Seoul로, docker `TZ`/`PGTZ`).
+- API 계약은 바꾸지 않았다: 요청 필드 `inquiryDesc`는 그대로이고 DB 컬럼만 `inquiry_cont`. `inquiryCont`로 바꿀지는 Cursor(API 계약 담당)와 협의.
+- 검증: `./gradlew build`(JDK 21) 성공, InquiryApiTest 11건·AuthApiTest 14건 통과. 로컬 DB 초기화 후 office-app 기동 시 table V1~V9·data V1~V4 적용, 로그인 실패·문의 접수 호출로 reg_dt가 KST인 것 확인.
+- **Cursor·다른 기기도 로컬 DB를 한 번 초기화해야 한다**(`docs/db-migration.md`). 초기화 전 덤프 백업은 저장소 밖에 있다.
+- 후속: 공통코드 시드(YN_CD·SYS_CD·EMP_TP·ROLE_TP·NUMBERING_TP 등, 현재는 LANG_TP·INQ_STS·INQ_TP만), 보류 그룹 MENU_TP·AUDIT_TP 재검토, D-INQ-8 문의 상태 값 확정.
+
+
 ## 2026-12-17 홈페이지 시안 A HTML 원본 반영
 
 - Agent Store에만 있던 `internal/homepage-draft-src/`(시안 A KO/EN HTML·fonts·build 스크립트)를 저장소에 추가.

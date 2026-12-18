@@ -1,4 +1,4 @@
--- DRAFT seed: roles, stub menus, users, user-role, role-menu, module auth.
+-- 테스트·개발용 시드: roles, stub menus, users, user-role, role-menu, module auth.
 -- Design: Project store docs/common-tables-design.md §9
 -- Grades: ADMIN = system admin (incl. system-mgmt menus)
 --         MGR   = company manager hierarchy (biz/org); NOT system admin; no system-mgmt menus
@@ -24,7 +24,7 @@ VALUES
 -- ---------------------------------------------------------------------------
 -- 2) Stub menus — CM_HOME = system-admin surface (ADMIN only)
 -- ---------------------------------------------------------------------------
-INSERT INTO tb_cm_menu_m (menu_cd, menu_nm, upper_menu_cd, sys_cd, menu_path, sort_ord, use_yn, reg_id, upd_id)
+INSERT INTO tb_cm_menu_m (menu_cd, menu_nm, upper_menu_cd, sys_cd, menu_uri, sort_ord, use_yn, reg_id, upd_id)
 VALUES
     ('CM_HOME',  '시스템관리홈', NULL, 'CM',  '/cm',  10, 'Y', 'admin', 'admin'),
     ('GW_HOME',  '그룹웨어홈',   NULL, 'GW',  '/gw',  20, 'Y', 'admin', 'admin'),
@@ -84,7 +84,7 @@ INSERT INTO tb_cm_role_menu_s (
 -- ---------------------------------------------------------------------------
 INSERT INTO tb_cm_user_module_s (
     login_id, module_cd, start_date, end_date,
-    grant_reason, grant_id, grant_dt,
+    grant_desc, grant_id, grant_dt,
     use_yn, reg_id, upd_id
 ) VALUES
     ('admin',   'GW',  CURRENT_DATE, NULL, 'seed', 'admin', CURRENT_TIMESTAMP, 'Y', 'admin', 'admin'),

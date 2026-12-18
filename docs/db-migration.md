@@ -57,3 +57,19 @@ docker exec miworks-postgres psql -U miworks -d miworks -c "DROP SCHEMA public C
 ```
 
 또는 볼륨째 지우기: `docker compose -f docker/docker-compose.yml down -v` 후 다시 `up -d`.
+
+## 초기 SQL 재작성 (2026-12-18, DB 명명규칙 확정 · 1회성 예외)
+
+DB 명명규칙 확정(`docs/db-naming-guide.md`, `docs/decisions.md` D-NAME-*)에 맞춰 **이미 적용된 table/V1~V9, data/V1~V4를 직접 다시 썼다.** 운영·공유 DB가 아직 없어 가능한 1회성 예외다. **운영(또는 공유 개발) DB가 생긴 뒤에는 위 「적용된 파일」 규칙대로 새 버전만 추가한다.**
+
+| 파일 | 바뀐 것 |
+|---|---|
+| table/V1__baseline | `schema_marker` 테이블 제거. 빈 기준선(`SELECT 1;`) |
+| data/V1__baseline (구 `V1__schema_marker`) | 마커 INSERT 제거. no-op |
+| table/V2~V7 | `CHAR` → `VARCHAR`, 코드 `VARCHAR(20)`, `_yn` `VARCHAR(1)`, 이름 변경(`menu_uri`, `grant_desc`/`revoke_desc`, 감사 `action_desc`·`target_tp`·`target_key`·`log_dt` 제거·`reg_id` NOT NULL, `inquiry_sts`, `inquiry_cont`, `expire_date`), 길이(`email` 254, `menu_nm` 200, `_desc` 1000) |
+| table/V8__cm_numbering_m (구 `V8__hp_inquiry_no_seq`) | 공통 채번 테이블 `tb_cm_numbering_m` |
+| data/V2, data/V3 | 컬럼 이름 변경 반영, 공통코드 `INQ_ST` → `INQ_STS` |
+
+시간 기준도 KST로 바꿨다: 앱 `hibernate.jdbc.time_zone: Asia/Seoul`, 접속 세션 `spring.datasource.hikari.connection-init-sql: SET TIME ZONE 'Asia/Seoul'`, 로컬 Docker `TZ`/`PGTZ`.
+
+**기존 로컬 DB는 한 번 초기화해야 한다**(체크섬·테이블 구조가 달라 기동 실패). 위 「초기화」 명령과 같다. Docker 설정(`TZ`/`PGTZ`)을 반영하려면 `docker compose -f docker/docker-compose.yml up -d`로 컨테이너를 다시 만든다(볼륨은 유지). 초기화 후 office-app을 기동하면 table V1~V9, data V1~V4가 적용된다.

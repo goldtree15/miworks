@@ -1,6 +1,10 @@
 spring:
   application:
     name: homepage-app
+  datasource:
+    hikari:
+      # 시간 기준 KST(db-naming-rules §2.7): DB 기본값 CURRENT_TIMESTAMP·CURRENT_DATE도 KST가 되게 접속 세션 timezone을 맞춘다(운영 Cloud DB 포함).
+      connection-init-sql: SET TIME ZONE 'Asia/Seoul'
   profiles:
     default: local
 
@@ -40,7 +44,7 @@ spring:
     properties:
       hibernate:
         jdbc:
-          time_zone: UTC
+          time_zone: Asia/Seoul
   flyway:
     enabled: false
 
@@ -61,6 +65,6 @@ spring:
     properties:
       hibernate:
         jdbc:
-          time_zone: UTC
+          time_zone: Asia/Seoul
   flyway:
     enabled: false

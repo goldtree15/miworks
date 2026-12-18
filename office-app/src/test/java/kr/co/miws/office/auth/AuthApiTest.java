@@ -74,7 +74,7 @@ class AuthApiTest {
 
     private int auditCount(String action, String result) {
         return jdbc.queryForObject(
-                "SELECT COUNT(*) FROM tb_cm_audit_h WHERE TRIM(action_cd) = ? AND TRIM(result_cd) = ?",
+                "SELECT COUNT(*) FROM tb_cm_audit_h WHERE action_cd = ? AND result_cd = ?",
                 Integer.class, action, result);
     }
 
@@ -139,7 +139,7 @@ class AuthApiTest {
                 .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
                 .andExpect(jsonPath("$.remainingAttempts").doesNotExist());
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM tb_cm_audit_h WHERE login_id IS NULL AND reason = 'UNKNOWN_ID'",
+                "SELECT COUNT(*) FROM tb_cm_audit_h WHERE login_id IS NULL AND reg_id = 'ANONYMOUS' AND action_desc = 'UNKNOWN_ID'",
                 Integer.class)).isEqualTo(1);
     }
 

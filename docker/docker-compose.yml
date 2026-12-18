@@ -8,6 +8,9 @@ services:
       POSTGRES_DB: miworks
       POSTGRES_USER: miworks
       POSTGRES_PASSWORD: miworks
+      # 시간 기준 KST(db-naming-rules §2.7)
+      TZ: Asia/Seoul
+      PGTZ: Asia/Seoul
     ports:
       # gt-portal 등 다른 프로젝트가 5432를 쓸 수 있어 5433으로 노출
       - "5433:5432"
