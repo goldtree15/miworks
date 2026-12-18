@@ -1,9 +1,9 @@
 # DB 네이밍·용어·도메인 규칙 (통합)
 
 상태: **확정, 2026-12-18**
-이전 확정일: 2026-12-17 (Asia/Seoul) · 근거: [`common-table-design-intent.md`](common-table-design-intent.md) (옵션 1 확정)
+이전 확정일: 2026-12-17 (Asia/Seoul) · 근거: `common-table-design-intent.md`(로컬 설계 문서, 미공개) (옵션 1 확정)
 통합: 기존 `db-glossary-domains.md`(용어·도메인·공통코드 그룹)를 이 문서로 합쳤다. 원본 백업은 저장소 밖 `C:\Dev\miworks-docs-backup\20261218\`.
-관련: [`common-tables-design.md`](common-tables-design.md)
+관련: `common-tables-design.md`(로컬 설계 문서, 미공개)
 
 레포 기존 `data-model.md`의 `tb_user`·`tb_code` 등 접두어 없는 이름과 §1.3 이름·타입 규칙은 **본 규칙으로 대체**한다. 운영 DB 생성 전 1회성 예외로 초기 Flyway SQL(table/V1~V9, data/V1~V4)을 본 규칙대로 재작성했다(2026-12-18, 부록 A). 이후에는 적용된 Flyway를 수정하지 않고 새 버전으로만 바꾼다.
 
@@ -117,7 +117,7 @@ tb_{시스템}_{정보}_{성격}
 |-----------|------|------|------------|
 | `inquiry` | HP | 문의(접수) | `inq`(단독 정보구간), `contact`(테이블 정보구간), `qna` |
 
-예: `tb_hp_inquiry_m`. 설계: [`homepage-inquiry-table-design.md`](homepage-inquiry-table-design.md).
+예: `tb_hp_inquiry_m`. 설계: `homepage-inquiry-table-design.md`(로컬 설계 문서, 미공개).
 
 **가정**: `sales`만 복수형으로 둔다(매입·매출 내역 관례). 그 외 정보 단어는 단수. 후보 표에 없는 단어는 미확정으로 두고 추정 약어를 쓰지 않는다.
 
