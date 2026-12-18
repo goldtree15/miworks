@@ -12,7 +12,7 @@ public class InquiryCodeChecker {
 
     private static final String SQL = """
             SELECT COUNT(*) FROM tb_cm_code_d
-             WHERE TRIM(group_cd) = ? AND TRIM(code_cd) = ? AND use_yn = 'Y'
+             WHERE group_cd = ? AND code_cd = ? AND use_yn = 'Y'
             """;
 
     private final JdbcTemplate jdbcTemplate;
@@ -22,7 +22,7 @@ public class InquiryCodeChecker {
     }
 
     public boolean isActive(String groupCd, String codeCd) {
-        if (codeCd == null || codeCd.length() > 10) {
+        if (codeCd == null || codeCd.length() > 20) {
             return false;
         }
         Integer cnt = jdbcTemplate.queryForObject(SQL, Integer.class, groupCd, codeCd);

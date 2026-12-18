@@ -12,7 +12,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -67,7 +66,7 @@ public class InquiryService {
 
         String inquiryNo = noGenerator.next(now.atZone(SEOUL).toLocalDate());
         HpInquiry saved = repository.save(
-                HpInquiry.newPublicSubmission(inquiryNo, req, LocalDateTime.ofInstant(now, ZoneOffset.UTC)));
+                HpInquiry.newPublicSubmission(inquiryNo, req, LocalDateTime.ofInstant(now, SEOUL)));
         events.publishEvent(new InquirySubmittedEvent(saved.getSeq(), inquiryNo));
         log.info("문의 접수 완료 inquiryNo={}", inquiryNo);
         OffsetDateTime receivedAt = now.atZone(SEOUL).toOffsetDateTime();

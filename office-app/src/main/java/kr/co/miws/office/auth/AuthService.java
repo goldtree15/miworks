@@ -1,7 +1,7 @@
 package kr.co.miws.office.auth;
 
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
 
+    /** 시간 기준 KST(db-naming-rules §2.7). */
+    static final ZoneId KST = ZoneId.of("Asia/Seoul");
     static final String BAD_CREDENTIALS_MESSAGE = "아이디 또는 비밀번호가 올바르지 않습니다.";
 
     private final CmUserRepository users;
@@ -138,13 +140,13 @@ public class AuthService {
 
     private LoginUser toLoginUser(CmUser user, LocalDateTime now) {
         List<String> roles = jdbc.queryForList("""
-                SELECT TRIM(ur.role_cd) FROM tb_cm_user_role_s ur
+                SELECT ur.role_cd FROM tb_cm_user_role_s ur
                   JOIN tb_cm_role_m r ON r.role_cd = ur.role_cd
                  WHERE ur.login_id = ? AND ur.use_yn = 'Y' AND r.use_yn = 'Y'
                  ORDER BY 1
                 """, String.class, user.getLoginId());
         List<String> modules = jdbc.queryForList("""
-                SELECT TRIM(module_cd) FROM tb_cm_user_module_s
+                SELECT module_cd FROM tb_cm_user_module_s
                  WHERE login_id = ? AND use_yn = 'Y' AND revoke_dt IS NULL
                    AND start_date <= CURRENT_DATE
                    AND (end_date IS NULL OR end_date >= CURRENT_DATE)
@@ -155,7 +157,7 @@ public class AuthService {
                 && (user.getPwChgDt() == null
                     || user.getPwChgDt().isBefore(now.minus(props.passwordChangeInterval())));
         return new LoginUser(user.getSeq(), user.getLoginId(), user.getUserNm(),
-                user.getDeptCd() == null ? null : user.getDeptCd().trim(),
+                user.getDeptCd(),
                 roles, modules, changeRequired, expired);
     }
 
@@ -183,6 +185,6 @@ public class AuthService {
     }
 
     private static LocalDateTime now() {
-        return LocalDateTime.now(ZoneOffset.UTC);
+        return LocalDateTime.now(KST);
     }
 }

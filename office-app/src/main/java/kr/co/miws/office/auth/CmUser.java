@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 /**
  * 공통 사용자 마스터 {@code tb_cm_user_m} 중 로그인에 필요한 컬럼만 매핑한다.
  * 사원관리 확장 컬럼(사번·휴대폰 등)은 사원등록 슬라이스에서 추가한다.
- * 일시는 UTC로 저장한다(hibernate.jdbc.time_zone: UTC).
+ * 일시는 KST(Asia/Seoul) 벽시계 시각으로 저장한다(hibernate.jdbc.time_zone: Asia/Seoul).
  */
 @Entity
 @Table(name = "tb_cm_user_m")
@@ -36,10 +36,10 @@ public class CmUser {
     @Column(name = "user_nm", nullable = false, length = 100)
     private String userNm;
 
-    @Column(name = "dept_cd", columnDefinition = "bpchar(10)")
+    @Column(name = "dept_cd", length = 20)
     private String deptCd;
 
-    @Column(name = "pw_init_yn", nullable = false, columnDefinition = "bpchar(1)")
+    @Column(name = "pw_init_yn", nullable = false, length = 1)
     private String pwInitYn;
 
     @Column(name = "pw_chg_dt")
@@ -48,7 +48,7 @@ public class CmUser {
     @Column(name = "login_fail_cnt", nullable = false)
     private int loginFailCnt;
 
-    @Column(name = "lock_yn", nullable = false, columnDefinition = "bpchar(1)")
+    @Column(name = "lock_yn", nullable = false, length = 1)
     private String lockYn;
 
     @Column(name = "lock_dt")
@@ -57,7 +57,7 @@ public class CmUser {
     @Column(name = "last_login_dt")
     private LocalDateTime lastLoginDt;
 
-    @Column(name = "use_yn", nullable = false, columnDefinition = "bpchar(1)")
+    @Column(name = "use_yn", nullable = false, length = 1)
     private String useYn;
 
     @Column(name = "upd_id", nullable = false, length = 20)
