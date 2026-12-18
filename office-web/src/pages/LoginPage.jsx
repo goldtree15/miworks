@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { login as loginRequest } from '../api/auth.js'
+import AuthLayout from '../layouts/AuthLayout.jsx'
 import './LoginPage.css'
 
 const SAVED_ID_KEY = 'miworks.office.loginId'
-
-const FLOW_STEPS = ['작성중', '담당완료', '팀장완료', '검수완료']
 
 export default function LoginPage() {
   const [loginId, setLoginId] = useState('')
@@ -60,116 +59,85 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-page">
-      <section className="login-hero" aria-label="브랜드">
-        <img src="/brand/logo-white.svg" alt="miworks moving ideas" />
-        <div>
-          <h1>
-            사업·프로젝트·견적을
-            <br />
-            한 화면에서.
-          </h1>
-          <p>
-            사업과 프로젝트를 등록하고, 매입·매출 견적서를
-            <br />
-            담당자 → 팀장 → 관리팀 순서로 완료·검수합니다.
-          </p>
-          <div className="flow" aria-hidden="true">
-            {FLOW_STEPS.flatMap((step, index) =>
-              index === 0
-                ? [<span key={step}>{step}</span>]
-                : [
-                    <i key={`arrow-${step}`}>→</i>,
-                    <span key={step}>{step}</span>,
-                  ],
-            )}
-          </div>
-        </div>
-        <div className="foot">
-          (주)엠아이웍스 · 서울 서초구 방배중앙로 214 배원빌딩 4층 401호 · 02-511-8615
-        </div>
-      </section>
+    <AuthLayout labelledBy="login-heading">
+      <h2 id="login-heading">로그인</h2>
+      <p className="sub">임직원 계정으로 로그인하세요.</p>
 
-      <section className="login-box" aria-labelledby="login-heading">
-        <h2 id="login-heading">로그인</h2>
-        <p className="sub">임직원 계정으로 로그인하세요.</p>
+      <form onSubmit={onSubmit} noValidate aria-labelledby="login-heading">
+        <label className="field-label" htmlFor="uid">
+          사용자 ID
+        </label>
+        <input
+          className="inp"
+          id="uid"
+          name="loginId"
+          autoComplete="username"
+          value={loginId}
+          onChange={(e) => setLoginId(e.target.value)}
+          maxLength={20}
+        />
 
-        <form onSubmit={onSubmit} noValidate>
-          <label className="field-label" htmlFor="uid">
-            사용자 ID
-          </label>
+        <label className="field-label" htmlFor="pw">
+          비밀번호
+        </label>
+        <div className="pw-wrap">
           <input
             className="inp"
-            id="uid"
-            name="loginId"
-            autoComplete="username"
-            value={loginId}
-            onChange={(e) => setLoginId(e.target.value)}
-            maxLength={20}
+            id="pw"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
           />
-
-          <label className="field-label" htmlFor="pw">
-            비밀번호
-          </label>
-          <div className="pw-wrap">
-            <input
-              className="inp"
-              id="pw"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <button
-              type="button"
-              className="pw-toggle"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
-              aria-pressed={showPassword}
-              aria-controls="pw"
-              title={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
-            >
-              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-            </button>
-          </div>
-
-          <div className="opts">
-            <label>
-              <input
-                type="checkbox"
-                checked={saveId}
-                onChange={(e) => setSaveId(e.target.checked)}
-              />
-              ID 저장
-            </label>
-            <button type="button" className="link" onClick={onResetRequest}>
-              비밀번호 초기화 요청
-            </button>
-          </div>
-
-          <button className="btn-login" type="submit" disabled={submitting}>
-            {submitting ? '로그인 중…' : '로그인'}
-          </button>
-        </form>
-
-        {status ? (
-          <div
-            className={`login-status ${status.kind === 'stub' ? 'stub' : 'error'}`}
-            role="status"
+          <button
+            type="button"
+            className="pw-toggle"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+            aria-pressed={showPassword}
+            aria-controls="pw"
+            title={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
           >
-            {status.message}
-          </div>
-        ) : null}
-
-        <div className="policy">
-          · 비밀번호는 8자 이상, 영문·숫자·특수문자를 조합합니다.
-          <br />
-          · 5회 연속 실패 시 계정이 잠깁니다.
-          <br />· 첫 로그인 시 비밀번호를 변경해야 합니다.
+            {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
         </div>
-      </section>
-    </div>
+
+        <div className="opts">
+          <label>
+            <input
+              type="checkbox"
+              checked={saveId}
+              onChange={(e) => setSaveId(e.target.checked)}
+            />
+            ID 저장
+          </label>
+          <button type="button" className="link" onClick={onResetRequest}>
+            비밀번호 초기화 요청
+          </button>
+        </div>
+
+        <button className="btn-login" type="submit" disabled={submitting}>
+          {submitting ? '로그인 중…' : '로그인'}
+        </button>
+      </form>
+
+      {status ? (
+        <div
+          className={`login-status ${status.kind === 'stub' ? 'stub' : 'error'}`}
+          role="status"
+        >
+          {status.message}
+        </div>
+      ) : null}
+
+      <div className="policy">
+        · 비밀번호는 8자 이상, 영문·숫자·특수문자를 조합합니다.
+        <br />
+        · 5회 연속 실패 시 계정이 잠깁니다.
+        <br />· 첫 로그인 시 비밀번호를 변경해야 합니다.
+      </div>
+    </AuthLayout>
   )
 }
 

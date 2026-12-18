@@ -5,6 +5,7 @@ import { CapabilitiesPage } from './pages/CapabilitiesPage.jsx'
 import { ContactPage } from './pages/ContactPage.jsx'
 import { HomePage } from './pages/HomePage.jsx'
 import { PartnersPage } from './pages/PartnersPage.jsx'
+import { SamplePage } from './pages/SamplePage.jsx'
 import './styles/site.css'
 
 const childRoutes = [
@@ -13,6 +14,7 @@ const childRoutes = [
   { path: 'capabilities', element: <CapabilitiesPage /> },
   { path: 'partners', element: <PartnersPage /> },
   { path: 'contact', element: <ContactPage /> },
+  { path: 'sample', element: <SamplePage /> },
 ]
 
 const router = createBrowserRouter([

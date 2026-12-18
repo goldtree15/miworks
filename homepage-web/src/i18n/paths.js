@@ -2,7 +2,7 @@
 
 export const LOCALES = ['ko', 'en']
 
-export const PAGE_KEYS = ['home', 'about', 'capabilities', 'partners', 'contact']
+export const PAGE_KEYS = ['home', 'about', 'capabilities', 'partners', 'contact', 'sample']
 
 const PATH_BY_KEY = {
   home: '',
@@ -10,6 +10,7 @@ const PATH_BY_KEY = {
   capabilities: 'capabilities',
   partners: 'partners',
   contact: 'contact',
+  sample: 'sample',
 }
 
 /** Absolute path for a page in a locale. */
