@@ -1,0 +1,54 @@
+package kr.co.miws.__module__.__feature__;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import kr.co.miws.common.domain.BaseEntity;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * __label__ {@code __table__}. 업무 키 __key_col__는 등록 후 바꾸지 않는다.
+ * 복사 위치: __module__/src/main/java/kr/co/miws/__module__/__feature__/
+ */
+@Entity
+@Table(name = "__table__")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class __Entity__ extends BaseEntity {
+
+    /** 감사 로그 대상 유형(테이블 이름에서 tb_를 뺀 대문자). */
+    public static final String TARGET_TP = "__TARGET_TP__";
+
+    @Column(name = "__key_col__", nullable = false, updatable = false, length = 20)
+    private String __keyField__;
+
+    @Column(name = "__name_col__", nullable = false, length = 100)
+    private String __nameField__;
+
+    // TODO 업무 컬럼: @Column(name = "...") private ...;
+
+    __Entity__(String __keyField__, String __nameField__, String useYn) {
+        this.__keyField__ = __keyField__;
+        this.__nameField__ = __nameField__;
+        changeUseYn(useYn);
+    }
+
+    /** 수정하고 바뀐 컬럼 이름을 돌려준다(감사 로그 changed_cols). 컬럼마다 같은 형태로 추가한다. */
+    List<String> update(String __nameField__, String useYn) {
+        List<String> changed = new ArrayList<>();
+        if (!Objects.equals(this.__nameField__, __nameField__)) {
+            this.__nameField__ = __nameField__;
+            changed.add("__name_col__");
+        }
+        if (!Objects.equals(getUseYn(), useYn)) {
+            changeUseYn(useYn);
+            changed.add("use_yn");
+        }
+        return changed;
+    }
+}

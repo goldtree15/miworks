@@ -1,0 +1,10 @@
+-- [뼈대] __label__ 관리 메뉴와 권한. 복사 위치: common/src/main/resources/db/migration/data/V{다음번호}__{설명}.sql
+-- 메뉴 코드는 office-app permission/Menus.java에도 상수로 추가한다.
+-- 권한은 역할-메뉴 CRUD 표(tb_cm_role_menu_s)로 준다. 메뉴의 sys_cd 모듈 권한이 있는 사용자만 쓸 수 있다.
+
+INSERT INTO tb_cm_menu_m (menu_cd, menu_nm, upper_menu_cd, sys_cd, menu_uri, sort_ord, use_yn, reg_id, upd_id)
+VALUES ('__MENU_CD__', '__menu_nm__', '__UPPER_MENU_CD__', '__SYS_CD__', '__menu_uri__', 10, 'Y', 'admin', 'admin');
+
+INSERT INTO tb_cm_role_menu_s (role_cd, menu_cd, read_yn, create_yn, update_yn, delete_yn, use_yn, reg_id, upd_id)
+VALUES ('__ROLE_CD__', '__MENU_CD__', 'Y', 'Y', 'Y', 'N', 'Y', 'admin', 'admin');
+-- TODO 다른 역할 권한(예: 조회만): ('EMP', '__MENU_CD__', 'Y', 'N', 'N', 'N', 'Y', 'admin', 'admin')
