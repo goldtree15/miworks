@@ -1,6 +1,6 @@
 # DB 네이밍·용어·도메인 규칙 (통합)
 
-버전: **v1.1** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.2** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
 
 상태: **확정, 2026-12-18**
 이전 확정일: 2026-12-17 (Asia/Seoul) · 근거: `common-table-design-intent.md`(로컬 설계 문서, 미공개) (옵션 1 확정)
@@ -102,6 +102,8 @@ tb_{시스템}_{정보}_{성격}
 | `project` | ERP | 프로젝트 | `proj` |
 | `sales` | ERP | 매출 내역 | `sale`(단수 혼용 금지 — 내역은 `sales`로 고정) |
 | `purchase` | ERP | 매입 내역 | `purc`, `buy` |
+| `merge` | ERP | 통합(견적 여러 건을 묶음). `quote_merge` 복합 (2026-12-19) | `integ`, `combine`, `bundle` |
+| `margin` | ERP | 마진. `quote_margin`(견적 마진 이력) 복합 (2026-12-19) | `mgn`, `markup`, `profit`(이익과 구분) |
 | `file` | 공통·ERP | 첨부·파일 메타 | `attach`, `atch` |
 | `dept` | GW | 부서 | `department`, `org`(조직 전체와 구분) |
 | `todo` | GW | 할 일 | `task`(일정 작업과 구분) |
@@ -228,6 +230,7 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 | `HASH` | `*_hash` | `VARCHAR(255)` | 비밀번호 해시. bcrypt 60자·argon2id 약 100자 + 알고리즘 접두어 여유 |
 | `VER` | `*_ver` | `VARCHAR(20)` | 문구·정책 버전 문자열(예 `2026-12-v1`) |
 | `COLS` | `changed_cols` | `VARCHAR(500)` | 변경 컬럼 이름 목록(값 아님) |
+| `ADDR` | `base_addr` · `detail_addr` | `VARCHAR(200)` | 주소1(일반 주소 전체)·주소2(세부 주소). C-1 확정 구성. 도로명 주소 전체 + 여유. `ip_addr`(IP)와 다른 도메인이라 끝말 `*_addr`로 묶지 않고 이 두 이름만 등록 (2026-12-19) |
 
 ### 2.6 일시·일자 · 기타
 
@@ -418,11 +421,16 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 | CRUD 여부 | `read_yn` 등 | 역할–메뉴별 조회·등록·수정·삭제 |
 | 감사 로그 | `tb_cm_audit_h` | who / when / what / resource. 값 미저장 |
 | 개인정보 접근 | `pi_yn` (감사) | 해당 행위가 개인정보 열람·해제인지 |
-| 브랜드 (2026-12-18) | `brand_nm` (예정) | 수주사업을 부르는 이름. 사업명을 대신한다. 목록(코드)으로 관리하면 `brand_cd` — 미확정 |
-| 킥오프 일자 (2026-12-18) | `kickoff_date` (예정) | 수주사업 시작 기준일. 사업 시작일을 대신한다. 도메인 `DATE` |
-| 마감일자 (2026-12-18) | `close_date` (예정) | 수주사업 종료 기준일. 나중에 넣고 언제든 고친다. 비어 있으면 매출 금액 집계에서 빠진다 |
-| 프로젝트 분류 (2026-12-18) | `proj_cls1_cd` · `proj_cls2_cd` (예정) | 2단계 분류. 1단계 국내·해외, 2단계 국내(VMD·건축)·해외(VMD·전시). **일반/건축**은 2단계 분류에서 구한다(국내-건축 = 건축, 나머지 = 일반) |
-| 통합 견적 (2026-12-18) | `quote_tp` (예정) | 같은 고객사의 검수완료 견적 여러 건을 묶어 만든 새 견적. 원 견적(프로젝트 견적)과 유형으로 구분 |
+| 브랜드 (2026-12-18) | `brand_nm` | 수주사업을 부르는 이름. 사업명을 대신한다. 지금은 자유 입력(table/V10). 목록(코드)으로 관리하게 되면 `brand_cd`를 새 버전으로 추가 — 미확정 |
+| 킥오프 일자 (2026-12-18) | `kickoff_date` | 수주사업 시작 기준일. 사업 시작일을 대신한다. 도메인 `DATE` |
+| 마감일자 (2026-12-18) | `close_date` | 수주사업 종료 기준일. 나중에 넣고 언제든 고친다. 비어 있으면 매출 금액 집계에서 빠진다 |
+| 프로젝트 분류 (2026-12-18, 이름 확정 2026-12-19) | `project_cls1_tp` · `project_cls2_tp` | 2단계 분류. 1단계 국내(`DOM`)·해외(`OVS`), 2단계 VMD(`VMD`)·건축(`ARCH`)·전시(`EXHIB`). 허용 조합은 국내-VMD·국내-건축·해외-VMD·해외-전시(서버 검사). 분류 값이라 `_tp`(§2.1 판단 기준), 정보 단어는 `proj`가 아닌 `project`. **일반/건축**은 2단계 분류에서 구한다(건축 = 건축, 나머지 = 일반) |
+| 세금신고 분류 (2026-12-19) | `tax_cls1_tp` · `tax_cls2_tp` | 견적의 세금신고 분류. 프로젝트 분류와 같은 2단계 값(`PROJECT_CLS1_TP`·`PROJECT_CLS2_TP`)을 검수완료 때 복사한다. 둘 다 채우거나 둘 다 비운다 |
+| 통합 견적 (2026-12-18, 조건 변경 2026-12-19) | `quote_tp` · `tb_erp_quote_merge_s` | 같은 고객사의 담당완료(팀장 확인 요청) 이후 견적 2건 이상을 묶어 만든 새 견적(`quote_tp = MERGE`). 원 견적 연결은 `merge_quote_no`·`origin_quote_no` |
+| 담당자 · 팀장 (2026-12-19) | `charge_id` · `leader_id` | 프로젝트 담당자(`tb_erp_project_m.charge_id`), 사업 팀장(`tb_erp_business_m.leader_id`, 사업 등록자)의 `login_id`. 팀장은 역할 `LEADER`와 같은 말을 쓴다 |
+| 마진 (2026-12-19) | `margin_rt` · `margin_amt` · `tb_erp_quote_margin_h` | 견적 전체 마진율(0~100 기준 퍼센트)과 마진 금액. 매출 라인과 따로 관리하고, 바뀔 때마다 마진 이력에 남긴다. 절삭·입력자는 미확정 |
+| 업태 · 종목 (2026-12-19) | `biz_cond_nm` · `biz_line_nm` | 거래처 사업자등록증의 업태·종목(세금계산서용). `_nm` `VARCHAR(100)` |
+| 우편번호 (2026-12-19) | `zip_cd` | 국가기초구역번호(숫자만). 구역을 식별하는 코드라 `_cd`(§2.1). `_no`(채번번호)를 쓰지 않는다 |
 
 ---
 
@@ -462,7 +470,13 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 
 | group_cd | 그룹명 | 상세 | 상태 | 비고 |
 |----------|--------|------|------|------|
-| **`QUOTE_STS`** | 견적 상태 | 업무 슬라이스에서 확정 | **수용** · 시드는 견적 슬라이스 | 공통 테이블 PR에는 INSERT 하지 않음 |
+| **`QUOTE_STS`** | 견적 상태 | `WRITING` 작성중 · `CHG_DONE` 담당완료(팀장 확인 요청) · `LDR_DONE` 팀장완료 · `SUPPL_REQ` 보완요청 · `INSPECTED` 검수완료 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_m.quote_sts`, `tb_erp_quote_h.quote_sts`·`prev_quote_sts` |
+| **`QUOTE_TP`** | 견적 유형 | `PROJECT` 프로젝트 견적 · `MERGE` 통합 견적 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_m.quote_tp` |
+| **`SUPPL_TP`** | 보완요청 유형 | `SUPPL` 보완 · `RECLASS` 분류 재작성 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_h.suppl_tp` |
+| **`LINE_TP`** | 라인 구분 | `PURCHASE` 매입 · `SALES` 매출 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_line_d.line_tp` |
+| **`PROJECT_CLS1_TP`** | 프로젝트 분류 1단계 | `DOM` 국내 · `OVS` 해외 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_project_m.project_cls1_tp`, `tb_erp_quote_m.tax_cls1_tp` |
+| **`PROJECT_CLS2_TP`** | 프로젝트 분류 2단계 | `VMD` · `ARCH` 건축 · `EXHIB` 전시 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_project_m.project_cls2_tp`, `tb_erp_quote_m.tax_cls2_tp`. 허용 조합 DOM-VMD·DOM-ARCH·OVS-VMD·OVS-EXHIB(서버 검사). 일반/건축은 저장하지 않고 구한다(`ARCH` = 건축, 나머지 = 일반) |
+| **`CUSTOMER_TP`** | 거래처 유형 | `B` 사업자 · `P` 개인 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_customer_m.customer_tp` |
 | **`APPR_STS`** | 결재 상태 | 업무 슬라이스에서 확정 | **수용** · 시드는 결재 슬라이스 | 공통 테이블 PR에는 INSERT 하지 않음 |
 | **`INQ_STS`** | 문의 처리상태 | `REQ`/`RECV`/`REPLY`/`HOLD` | **수용** · 홈페이지 문의 슬라이스 시드 | `tb_hp_inquiry_m.inquiry_sts`. 요청·접수·회신·보류 |
 | **`INQ_TP`** | 문의 유형 | `VMD`/`POPUP`/`EXHIB`/`GRAPHIC`/`VIDEO`/`ETC` | **수용** · 홈페이지 문의 슬라이스 시드 | contact 폼 유형. 설계서 참조 |
@@ -576,6 +590,8 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 | 2026-12-18 | 전화번호 잔여 | `tel_no` → `rep_tel`(대표 전화), `ext_no` → `ext_tel`(내선). data-model 반영 |
 | 2026-12-18 | 규칙 확정 | 본 문서 상태를 **확정**으로 바꾼다. §11 미확정 없음 |
 | 2026-12-18 | 스키마 적용 방식 | 처음 SQL(table/V1~, data/V1~)을 최종 규칙대로 재작성하고 로컬 DB를 1회 초기화한다. 운영 DB 생성 전 1회성 예외 |
+| 2026-12-19 | 견적 슬라이스 등록 | 단어 `merge`(§1.3), 도메인 `ADDR`(`base_addr`·`detail_addr`, §2.5), 공통코드 그룹 `QUOTE_STS` 값·`QUOTE_TP`·`SUPPL_TP`·`LINE_TP`·`PROJECT_CLS1_TP`·`PROJECT_CLS2_TP`·`CUSTOMER_TP`(§8.2), §6 예정 컬럼 이름 확정(`project_cls1_tp`·`project_cls2_tp` 등). table/V10·data/V7 (의도 `docs/intent/quote-design-contract.md`) |
+| 2026-12-19 | 견적 설계 결정 반영 | 단어 `margin`(§1.3), §6 `margin_amt`(`offer_amt` 대신)·`tax_cls1_tp`·`tax_cls2_tp`·업태·종목·우편번호, `QUOTE_STS` `SUPPL` → `SUPPL_REQ`(보완요청 유형 `SUPPL_TP.SUPPL`과 혼동 방지), `PROJECT_CLS2_TP` 값을 `VMD`·`ARCH`·`EXHIB`로, 견적 프로젝트 부분 UNIQUE(§4 4번). 근거 `docs/decisions.md` 2026-12-19 견적 설계 |
 
 ---
 
@@ -710,3 +726,4 @@ PK `seq` IDENTITY, `reg_*`/`upd_*` 기본 컬럼(감사·카운터 제외), `use
 |---|---|---|
 | v1.0 | 2026-12-18 | 확정 (이전 확정 2026-12-17을 통합 개정). 버전 표기 시작(2026-12-18) |
 | v1.1 | 2026-12-18 | §6 용어 추가: 브랜드, 킥오프 일자, 마감일자, 프로젝트 분류(2단계), 통합 견적(ERP 추가 요구). 컬럼 이름은 예정이며 테이블 생성 시 확정 |
+| v1.2 | 2026-12-19 | 견적 슬라이스 테이블(table/V10) 생성에 맞춰 단어 `merge`·`margin`, 도메인 `ADDR`, 견적 공통코드 그룹 7개 등록, §6 컬럼 이름 확정(견적 설계 결정 D-ERP-13~19 반영) |

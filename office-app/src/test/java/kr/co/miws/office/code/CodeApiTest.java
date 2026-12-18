@@ -112,20 +112,20 @@ class CodeApiTest extends ApiTestSupport {
 
     @Test
     void 그룹_목록_페이징_정렬_검색() throws Exception {
-        createGroup("T_A", "가");
-        createGroup("T_B", "나");
-        createGroup("T_C", "다");
+        createGroup("ZT_A", "가");
+        createGroup("ZT_B", "나");
+        createGroup("ZT_C", "다");
         mvc.perform(get("/api/code-groups").session(admin.http())
-                        .param("keyword", "t_").param("page", "1").param("size", "2").param("sort", "groupCd,desc"))
+                        .param("keyword", "zt_").param("page", "1").param("size", "2").param("sort", "groupCd,desc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[*].groupCd").value(contains("T_C", "T_B")))
+                .andExpect(jsonPath("$.items[*].groupCd").value(contains("ZT_C", "ZT_B")))
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.size").value(2))
                 .andExpect(jsonPath("$.totalCount").value(3))
                 .andExpect(jsonPath("$.totalPages").value(2));
-        mvc.perform(get("/api/code-groups").session(admin.http()).param("keyword", "t_").param("page", "2")
+        mvc.perform(get("/api/code-groups").session(admin.http()).param("keyword", "zt_").param("page", "2")
                         .param("size", "2").param("sort", "groupCd,desc"))
-                .andExpect(jsonPath("$.items[*].groupCd").value(contains("T_A")));
+                .andExpect(jsonPath("$.items[*].groupCd").value(contains("ZT_A")));
         // 기본값: page 1, size 20, groupCd 오름차순
         mvc.perform(get("/api/code-groups").session(admin.http()))
                 .andExpect(jsonPath("$.page").value(1))
@@ -136,7 +136,7 @@ class CodeApiTest extends ApiTestSupport {
         mvc.perform(get("/api/code-groups").session(admin.http()).param("size", "101"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].code").value("OUT_OF_RANGE"));
-        mvc.perform(get("/api/code-groups").session(admin.http()).param("useYn", "N").param("keyword", "t_"))
+        mvc.perform(get("/api/code-groups").session(admin.http()).param("useYn", "N").param("keyword", "zt_"))
                 .andExpect(jsonPath("$.totalCount").value(0));
     }
 

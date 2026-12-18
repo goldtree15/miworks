@@ -27,6 +27,7 @@ public enum ErrorCode {
     NOT_FOUND(404, "대상을 찾을 수 없습니다."),
     METHOD_NOT_ALLOWED(405, "지원하지 않는 요청 방식입니다."),
     DUPLICATE_KEY(409, "이미 등록된 값입니다."),
+    INVALID_STATE(409, "지금 상태에서는 할 수 없는 요청입니다."),
     ACCOUNT_LOCKED(423, "계정이 잠겼습니다. 관리자에게 잠금 해제를 요청해 주세요."),
     RATE_LIMITED(429, "잠시 후 다시 시도해 주세요."),
 

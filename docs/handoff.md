@@ -1,5 +1,16 @@
 # handoff
 
+## 2026-12-19 견적 슬라이스 설계·API 계약 초안 (Claude, 브랜치 `claude/project-thread-4t5903`, WBS P1-02)
+
+- 의도: `docs/intent/quote-design-contract.md` v1.0. 고객 자료(조직도·거래처·견적 양식·항목) 없이 할 수 있는 뼈대만.
+- 경위: 처음 브랜치(`claude/project-thread-c319nm`)는 develop 일괄 푸시·되돌리기(PR 29·30)로 공통코드 화면만 develop에 들어갔다. 이 브랜치는 develop에서 새로 따서 견적 SQL·테스트를 다시 넣고(75d63ec 되돌림) 보완했다.
+- 마이그레이션: table/V10 `tb_erp_customer_m`·`tb_erp_business_m`·`tb_erp_project_m`·`tb_erp_quote_m`·`tb_erp_quote_line_d`·`tb_erp_quote_h`·`tb_erp_quote_margin_h`·`tb_erp_quote_merge_s`. data/V7 공통코드 `CUSTOMER_TP`·`PROJECT_CLS1_TP`·`PROJECT_CLS2_TP`·`QUOTE_TP`·`QUOTE_STS`·`SUPPL_TP`·`LINE_TP`. 로컬 DB를 `scripts/dev-down.cmd -ResetD`로 초기화한 뒤 V10·V7을 직접 고쳤다(D-ERP-20). **V10·V7이 이미 적용된 DB가 있으면 다시 초기화해야 한다.**
+- 설계 결정(decisions.md 2026-12-19 견적 설계 D-ERP-13~22): 마진 금액 별도 컬럼 `margin_amt`(`offer_amt` 없음)·마진 이력 테이블, 사업 등록자 = 팀장(`business.leader_id`, 프로젝트에는 팀장 컬럼 없음), 세금신고 분류 `tax_cls1_tp`·`tax_cls2_tp`(검수완료 때 복사), 분류 2단계 값 `VMD`·`ARCH`·`EXHIB`, 프로젝트 등록 때 견적 생성, 매출 라인은 일반사원 등급에게 서버가 가림, 통합 견적 = 담당완료 이후 2건 이상, 사용 중지 후 새 견적(부분 UNIQUE), `QUOTE_STS` `SUPPL` → `SUPPL_REQ`, `vat_amt` 기본값 없음.
+- 규칙 등록: db-naming-rules v1.2(단어 `merge`·`margin`, 도메인 `ADDR`, 코드 그룹 7개, §6 컬럼 이름), db-naming-guide v1.1, api-guide v1.1(9장 시드 목록, 2장 상태 전이 URL 확정, 4장 `INVALID_STATE`). `ErrorCode.INVALID_STATE`(409) 추가.
+- 계약 초안: `docs/api/office-quote.openapi.yaml` 0.2.0-draft. `POST /api/quotes`는 통합 견적 전용, PUT 마진(`marginRt`·`marginAmt` 필수·nullable), `inspectDt`·세금신고 분류 응답, 마진 이력 조회 추가.
+- 테스트: `QuoteSchemaMigrationTest`(테이블·시드·프로젝트당 사용 중 견적 하나·중지 후 새 견적·부가세 기본값 없음·마진 이력·세금신고 분류 짝·통합 연결·CHECK). `CodeApiTest` 목록 검색 키워드 `zt_`.
+- 미확정(컬럼 안 넣음): 개인 거래처 주민등록번호 저장 방식, 브랜드 코드화, 마감일자 이력, 부서·참여 인원, 마진 절삭·입력 시점·직접 수정, 세금신고일자(P2), 라인 단위·부가세 구분·음수 허용·입력 단계·전표일자·전표번호 형식, 통합 견적 번호·시작 상태·중복 통합, 번호 형식(REQ-ERP-017), `_h`·`_s` 하위 자원 이름 규칙(Cursor와).
+- 후속: Cursor와 계약 초안 맞추기, 메뉴 `ERP_QUOTE` 시드는 구현 때. 프로젝트 API(P1-14)에 견적 동시 생성·분류 재작성 넣기. 엔티티·서비스·화면(P1-12·P1-14·P1-15).
 ## 2026-12-19 기준 CRUD 화면 템플릿 확정 — 공통코드 관리 (Claude, 브랜치 `claude/project-thread-c319nm`, WBS P1-01)
 
 - 사용자 결정: 공통코드 관리 화면을 백엔드부터 React 화면까지 끝까지 만들어 기준 화면으로 삼는다(이전 의도 문서에서는 화면을 범위 밖으로 뒀으나 이번에 포함).

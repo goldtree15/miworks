@@ -45,8 +45,8 @@
 
 ## 기준 문서
 - `docs/db-naming-rules.md`: DB 명명·용어·도메인 규칙(확정 2026-12-18, 테이블·컬럼 이름과 타입의 기준)
-- `docs/requirements.md`: 요구사항 정의서(확정, 버전 관리. 현재 PC에만 있고, backup 문서 근거 링크를 정리한 뒤 저장소에 올린다). 업무 데이터 구조와 규칙은 부록 B. 테이블·컬럼 정의는 실제 테이블을 만들 때 정의한다(이전 `data-model.md`는 `docs/backup/`에 보관)
-- `docs/dev-wbs.md`: 개발 WBS(확정, 버전 관리. 요구사항 정의서와 같은 이유로 현재 PC에만 있음)
+- `docs/requirements.md`: 요구사항 정의서(확정, 버전 관리). 업무 데이터 구조와 규칙은 부록 B. 테이블·컬럼 정의는 실제 테이블을 만들 때 정의한다(이전 `data-model.md`는 `docs/backup/`에 보관)
+- `docs/dev-wbs.md`: 개발 WBS(확정, 버전 관리)
 - `docs/db-migration.md`: Flyway 폴더(table/data)·폴더별 버전 규칙
 - `docs/api/`: OpenAPI 명세
 - `docs/decisions.md`: 결정 사항 누적
