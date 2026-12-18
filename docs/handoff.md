@@ -2,7 +2,7 @@
 
 ## 2026-12-18 API 공통 규약·메뉴 권한 검사·공통코드 관리 API (Claude, 브랜치 `claude/project-thread-8d7qbq`)
 
-- 규칙 문서: `docs/api-guide.md`(화면-백엔드 연계 표준 + 백엔드 CRUD 규칙, 검토 중), 결정 `docs/decisions.md` D-API-1~11, 계약 `docs/api/office-code.openapi.yaml`(신규)·`office-auth.openapi.yaml` 0.2.0.
+- 규칙 문서: `docs/api-guide.md`(화면-백엔드 연계 표준 + 백엔드 CRUD 규칙, 확정 v1.0), 결정 `docs/decisions.md` D-API-1~11, 계약 `docs/api/office-code.openapi.yaml`(신규)·`office-auth.openapi.yaml` 0.2.0.
 - 사용자 결정: JSON 여부 값 `"Y"`/`"N"`(이름 끝 `Yn`), 업무 권한은 메뉴 CRUD 권한표 + 모듈 권한으로 매 요청 검사.
 - 코드: `common` `api`(ErrorCode·ApiError·ApiException·PageQuery·PageResponse·ListResponse·Likes), `audit`(AuditLogger 이동, AuditContext), `code`(공통코드 엔티티·서비스), `BaseEntity` 기본 컬럼화, JVM timezone 고정. `office-app` `web`(전역 예외 핸들러, +09:00 Jackson, 감사 컨텍스트), `permission`(@MenuAuth·@LoginOnly·@PublicApi, 인터셉터, `/api/auth/menus`), `code`(컨트롤러·DTO). homepage-app도 공통 `ApiError` 사용.
 - 시드: data/V5(YN_CD·SYS_CD·NUMBERING_TP), data/V6(CM_CODE 메뉴·ADMIN 권한·admin CM 모듈). 새 버전 추가라 로컬 DB 초기화는 필요 없다.

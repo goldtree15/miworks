@@ -1,5 +1,7 @@
 # Flyway 마이그레이션 규칙
 
+버전: **v1.0** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+
 ## 위치와 폴더 구분
 
 SQL 위치: `common/src/main/resources/db/migration/`
@@ -73,3 +75,11 @@ DB 명명규칙 확정(`docs/db-naming-guide.md`, `docs/decisions.md` D-NAME-*)�
 시간 기준도 KST로 바꿨다: 앱 `hibernate.jdbc.time_zone: Asia/Seoul`, 접속 세션 `spring.datasource.hikari.connection-init-sql: SET TIME ZONE 'Asia/Seoul'`, 로컬 Docker `TZ`/`PGTZ`.
 
 **기존 로컬 DB는 한 번 초기화해야 한다**(체크섬·테이블 구조가 달라 기동 실패). 위 「초기화」 명령과 같다. Docker 설정(`TZ`/`PGTZ`)을 반영하려면 `docker compose -f docker/docker-compose.yml up -d`로 컨테이너를 다시 만든다(볼륨은 유지). 초기화 후 office-app을 기동하면 table V1~V9, data V1~V4가 적용된다.
+
+---
+
+## 버전 이력
+
+| 버전 | 일자 | 내용 |
+|---|---|---|
+| v1.0 | 2026-12-18 | 확정 (GoldTree 2026-12-18 확인). 버전 표기 시작(2026-12-18) |
