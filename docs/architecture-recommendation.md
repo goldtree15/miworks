@@ -3,7 +3,7 @@
 버전: **v1.0** · 확정: 2026-12-16 · 내용 추가·변경 시 버전업(v1.1 …)
 
 - 상태: **스택·DB 배포 확정 (2026-12-16)** — Spring Boot · React · PostgreSQL · Flyway. 로컬=Docker PostgreSQL, 운영=네이버 클라우드 Cloud DB for PostgreSQL(앱 컨테이너에 DB 두지 않음). Flyway SQL 동일·연결만 프로필 분리. 모듈 구성·외부 API·요금 등은 아래 추천·메모를 유지.
-- 관련: 기획서 [ERP + 공통 기반](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/plans/miworks-erp.plan.md) · [그룹웨어](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/plans/miworks-groupware.plan.md) · [홈페이지](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/plans/miworks-homepage.plan.md) · [프로젝트 컨텍스트](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/docs/project-context.md) · [데이터 모델](backup/data-model.md) · [협의 목록](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/docs/client-consultation-list.md) · [preferences](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/preferences.md)
+- 관련: 기획서 [ERP + 공통 기반](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/plans/miworks-erp.plan.md) · [그룹웨어](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/plans/miworks-groupware.plan.md) · [홈페이지](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/plans/miworks-homepage.plan.md) · [프로젝트 컨텍스트](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/docs/project-context.md) · 데이터 모델(보관본, PC의 `docs/backup/data-model.md`) · [협의 목록](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/docs/client-consultation-list.md) · [preferences](/cursor/stores/bc-0f89fb14-fe15-44b7-93b9-b18a6464ef85/preferences.md)
 
 ## 1. 인텔리제이 프로젝트 구성
 
