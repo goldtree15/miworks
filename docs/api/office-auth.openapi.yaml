@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 엠아이웍스 사내 API — 로그인(그룹웨어·ERP 공통)
-  version: 0.2.0
+  version: 0.3.0
   description: |
     사내 시스템(그룹웨어·ERP) 공통 ID/PW 로그인. 서버: office-app (로컬 8080).
     office-web(Vite 5173)이 `/api`를 8080으로 프록시하므로 같은 출처로 호출한다(CORS 없음).
@@ -24,8 +24,8 @@ info:
 
     ## 권한
     - 메뉴·버튼 표시는 `GET /api/auth/menus`(메뉴별 조회·등록·수정·삭제 권한)로 한다. 최종 권한 검사는 서버가 한다(docs/api-guide.md 8장).
-    - 응답의 `roles`, `modules`는 참고용이다.
-    - `modules`가 비어 있으면(90일 미접속 회수 등) 로그인은 되지만 업무 화면은 쓸 수 없다. 안내 문구와
+    - 응답의 `roleCds`, `moduleCds`는 참고용이다.
+    - `moduleCds`가 비어 있으면(90일 미접속 회수 등) 로그인은 되지만 업무 화면은 쓸 수 없다. 안내 문구와
       "인사담당자에게 사용권한 요청"을 보여 준다(Q-133). 회수 배치 자체는 이번 범위가 아니다.
 
     ## 오류 응답
@@ -33,6 +33,7 @@ info:
     공통 규칙: docs/api-guide.md
 
     ## 변경 이력
+    - 0.3.0(2026-12-19): `LoginUser`의 `roles`·`modules` → `roleCds`·`moduleCds`(배열 필드는 원소 컬럼 camelCase 복수형, api-guide 3장, D-NAME-13).
     - 0.2.0(2026-12-18): `LoginUser`의 `passwordChangeRequired`·`passwordExpired`(boolean) → `pwInitYn`·`pwExpiredYn`("Y"/"N"),
       `seq` 제거. `ApiError`에 `fieldErrors` 추가, `remainingAttempts` 제거(남은 횟수는 `message`에 포함). `GET /api/auth/menus` 추가.
 servers:
@@ -224,18 +225,18 @@ components:
         newPassword: { type: string, format: password, minLength: 8, maxLength: 64 }
     LoginUser:
       type: object
-      required: [loginId, userNm, roles, modules, pwInitYn, pwExpiredYn]
+      required: [loginId, userNm, roleCds, moduleCds, pwInitYn, pwExpiredYn]
       properties:
         loginId: { type: string }
         userNm: { type: string }
         deptCd: { type: string, nullable: true }
-        roles:
+        roleCds:
           type: array
-          description: 'ADMIN | MGR | EXT | CONTR | EMP | LEADER | MGMT (V5·V7 시드 기준, 미확정)'
+          description: '활성 역할 코드(role_cd) 목록. ADMIN | MGR | EXT | CONTR | EMP | LEADER | MGMT (data/V2 시드 기준, 미확정)'
           items: { type: string }
-        modules:
+        moduleCds:
           type: array
-          description: '오늘 기준 유효한 모듈 사용권한(SYS_CD). 예: GW, ERP'
+          description: '오늘 기준 유효한 모듈 사용권한(module_cd, SYS_CD) 목록. 예: GW, ERP'
           items: { type: string }
         pwInitYn:
           type: string

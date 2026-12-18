@@ -1,5 +1,14 @@
 # handoff
 
+## 2026-12-19 명명규칙 비준수 정리 (Claude, 브랜치 `claude/project-thread-mimr6u`)
+
+- 점검: table/V1~V10, data/V1~V7, `docs/api/*.openapi.yaml`을 db-naming-rules v1.2·api-guide v1.1로 점검. DB 컬럼은 모두 규칙에 맞아 마이그레이션 변경 없음.
+- 문의 API(D-NAME-11): `homepage-inquiry.openapi.yaml` 0.2.0. 요청 `inquiryDesc` → `inquiryCont`, 응답 `receivedAt` → `regDt`, 길이를 DB와 같게(`email` 254, `budgetDesc`·`hopeDesc` 1000, `inquiryCont` 4000). 코드 `InquirySubmitRequest`·`InquirySubmitResponse`·`HpInquiry`·`InquiryService`, 테스트 `InquiryApiTest`.
+- `_no` 정의(D-NAME-12): 외부 기관이 발급한 등록번호 포함. `biz_reg_no` 유지. db-naming-rules v1.3, db-naming-guide v1.2.
+- 검증: `./gradlew build`(JDK 21) 통과, 테스트 47건(InquiryApiTest 11·AuthApiTest 14·CodeApiTest 11·QuoteSchemaMigrationTest 10·ApiPermissionDeclarationTest 1). office-web `vite build` 통과.
+- Cursor 할 일: homepage-web 문의 폼을 붙일 때 `inquiryCont`·`regDt` 사용. 계약 변경 검수.
+- 배열 필드(D-NAME-13): api-guide v1.2 3장에 "원소 컬럼 camelCase 복수형" 추가. 로그인 응답 `roles`·`modules` → `roleCds`·`moduleCds`(`office-auth.openapi.yaml` 0.3.0, `LoginUser`·`AuthService`·`AuthController`·`AuthApiTest`, office-web `session.jsx`·`ApiCheckPage.jsx`·`api/session.js`). `LoginUser` serialVersionUID 3이라 기존 로그인 세션은 다시 로그인해야 한다.
+
 ## 2026-12-19 견적 슬라이스 설계·API 계약 초안 (Claude, 브랜치 `claude/project-thread-4t5903`, WBS P1-02)
 
 - 의도: `docs/intent/quote-design-contract.md` v1.0. 고객 자료(조직도·거래처·견적 양식·항목) 없이 할 수 있는 뼈대만.

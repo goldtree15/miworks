@@ -120,8 +120,8 @@ public class AuthController {
     /** ROLE_{역할}, MODULE_{모듈}. 업무 API 권한은 @MenuAuth로 검사하고, 이 값은 참고용이다. */
     static List<SimpleGrantedAuthority> authorities(LoginUser user) {
         return java.util.stream.Stream.concat(
-                        user.roles().stream().map(r -> "ROLE_" + r),
-                        user.modules().stream().map(m -> "MODULE_" + m))
+                        user.roleCds().stream().map(r -> "ROLE_" + r),
+                        user.moduleCds().stream().map(m -> "MODULE_" + m))
                 .map(SimpleGrantedAuthority::new)
                 .toList();
     }

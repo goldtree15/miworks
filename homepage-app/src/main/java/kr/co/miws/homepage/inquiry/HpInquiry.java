@@ -98,7 +98,6 @@ public class HpInquiry {
 
     /**
      * 공개 제출용 생성. 서버 결정 값(상태, 동의 일시, 등록자 등)은 여기서 채운다.
-     * API 필드 {@code inquiryDesc}(계약)는 DB 컬럼 {@code inquiry_cont}에 저장한다.
      */
     static HpInquiry newPublicSubmission(String inquiryNo, InquirySubmitRequest req, LocalDateTime nowKst) {
         HpInquiry e = new HpInquiry();
@@ -112,7 +111,7 @@ public class HpInquiry {
         e.inquiryTp = req.inquiryTp();
         e.budgetDesc = req.budgetDesc();
         e.hopeDesc = req.hopeDesc();
-        e.inquiryCont = req.inquiryDesc();
+        e.inquiryCont = req.inquiryCont();
         e.consentYn = "Y";
         e.consentDt = nowKst;
         e.consentVer = req.consentVer();

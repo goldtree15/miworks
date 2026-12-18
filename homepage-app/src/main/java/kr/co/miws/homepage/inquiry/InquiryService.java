@@ -70,8 +70,8 @@ public class InquiryService {
                 HpInquiry.newPublicSubmission(inquiryNo, req, LocalDateTime.ofInstant(now, SEOUL)));
         events.publishEvent(new InquirySubmittedEvent(saved.getSeq(), inquiryNo));
         log.info("문의 접수 완료 inquiryNo={}", inquiryNo);
-        OffsetDateTime receivedAt = now.atZone(SEOUL).toOffsetDateTime();
-        return new InquirySubmitResponse(inquiryNo, receivedAt);
+        OffsetDateTime regDt = now.atZone(SEOUL).toOffsetDateTime();
+        return new InquirySubmitResponse(inquiryNo, regDt);
     }
 
     private void validate(InquirySubmitRequest req) {

@@ -1,6 +1,6 @@
 # DB 명명규칙 가이드 (공동작업자·유지보수 담당자용)
 
-버전: **v1.1** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.2** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
 
 상태: **확정, 2026-12-18**. 엠아이웍스 홈페이지·그룹웨어·ERP가 같이 쓰는 PostgreSQL 스키마의 이름·타입 규칙이다.
 테이블·컬럼·인덱스를 새로 만들거나 고칠 때, 그리고 스키마 PR을 리뷰할 때 이 문서를 기준으로 한다.
@@ -75,7 +75,7 @@ tb_{시스템}_{정보}_{성격}      (소문자, 단수)
 | `_cont` | 긴 본문(1000자 초과 가능) | `VARCHAR(4000)` | `inquiry_cont` | `TEXT`, 짧은 설명에 `_cont` |
 | `_id` | **로그인 아이디 전용** | `VARCHAR(20)` | `login_id`, `reg_id`, `grant_id` | 일반 키에 `_id` |
 | `_key` | 업무·대상 키(로그인 아이디 아님) | `VARCHAR(50)` | `target_key`, `file_key` | `_id` |
-| `_no` | 채번 번호 문자열 | `VARCHAR(20)` | `inquiry_no`, `quote_no`, `emp_no` | 전화번호에 `_no` |
+| `_no` | 채번 번호·외부 발급 등록번호 문자열 | `VARCHAR(20)` | `inquiry_no`, `quote_no`, `emp_no`, `biz_reg_no`(사업자등록번호) | 전화번호에 `_no` |
 | `_seq` | 다른 테이블의 PK `seq` 참조 | `BIGINT` | `gw_post_seq` | 업무 키가 있는 테이블 참조에 `_seq` |
 | `_dt` | 일시(날짜+시각) | `TIMESTAMP` | `reg_dt`, `consent_dt` | `DATE` 컬럼에 `_dt`, `TIMESTAMPTZ` |
 | `_date` | 일자 | `DATE` | `start_date`, `expire_date` | `_dt` |
@@ -265,7 +265,7 @@ RETURNING issue_cnt;
 **Q. `_id`, `_key`, `_no`, `_seq`는 어떻게 고르나?**
 - 로그인 아이디 → `_id` (`reg_id`, `grant_id`)
 - 로그인 아이디가 아닌 식별 문자열 → `_key` (`target_key`)
-- 채번으로 만든 번호 문자열 → `_no` (`quote_no`)
+- 채번으로 만든 번호 문자열, 외부 기관이 발급한 등록번호 → `_no` (`quote_no`, `biz_reg_no`)
 - 업무 키가 없는 테이블의 PK를 참조 → `_seq` (`gw_post_seq`)
 
 **Q. `_cd`와 `_tp`는?**
@@ -281,7 +281,7 @@ RETURNING issue_cnt;
 아니다. 사유는 자유 서술 설명이라 `_desc`(`grant_desc`, `action_desc`).
 
 **Q. 전화번호는 `_no`?**
-아니다. `_no`는 채번 번호 전용이다. 전화번호는 `_tel`(`mobile_tel`, `contact_tel`).
+아니다. `_no`는 채번 번호와 외부 기관이 발급한 등록번호(사업자등록번호 등)에만 쓴다. 전화번호는 `_tel`(`mobile_tel`, `contact_tel`).
 
 **Q. 긴 글은 `TEXT`로 하면 안 되나?**
 `VARCHAR(4000)`(`_cont`)을 쓴다. PostgreSQL에서 저장·성능은 같고, DB가 길이 상한을 지켜 주며 「문자열은 VARCHAR」 규칙에 예외가 생기지 않는다.
@@ -395,3 +395,4 @@ CREATE INDEX ix_gw_absence_emp ON tb_gw_absence_m (emp_no);
 |---|---|---|
 | v1.0 | 2026-12-18 | 확정. 버전 표기 시작(2026-12-18) |
 | v1.1 | 2026-12-19 | 견적 슬라이스 등록 반영: 단어 `merge`·`margin`, 도메인 `ADDR`, 견적 공통코드 그룹(db-naming-rules v1.2) |
+| v1.2 | 2026-12-19 | `_no`에 외부 기관이 발급한 등록번호 포함(db-naming-rules v1.3, D-NAME-12) |

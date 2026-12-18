@@ -14,7 +14,7 @@
 | D-INQ-6 | 개인정보 로그 | 확정(규칙) | 이름·연락처·이메일·본문은 로그에 남기지 않는다. 접수번호만 남긴다. 허니팟·횟수 제한도 IP 없이 사실만 남긴다. |
 | D-INQ-7 | 담당자 메일 알림 | 미확정 | 대표 메일 주소(design@miws.co.kr는 추정)와 SMTP·메일 호스팅이 정해지지 않아 구현하지 않았다. 확장 지점: 저장 후 `InquirySubmittedEvent(seq, inquiryNo)`를 발행한다(리스너 없음). 붙일 때는 `@TransactionalEventListener(phase = AFTER_COMMIT)`로 한다. |
 | D-INQ-8 | 문의 처리 상태 코드 | 미확정(값) · 그룹명 확정 | **그룹명 `INQ_STS`로 확정(2026-12-18, 명명규칙 `_st` 폐기 → `_sts`)**. 새 data 버전에서 `INQ_ST` → `INQ_STS`로 옮기고 컬럼 `inquiry_st` → `inquiry_sts`로 바꾼다(`db-naming-rules.md` 부록 A.2). 코드 값 구성은 아직 미확정: data/V3 시드 = REQ(요청)/RECV(접수)/REPLY(회신)/HOLD(보류). 그룹웨어 기획서 §6 제안은 접수→확인중→답변완료(+보류, 종결)로 서로 다르다. 이번 작업에서는 바꾸지 않았고 신규 제출은 REQ로 저장한다. 문의함 슬라이스 전에 정한다. |
-| D-INQ-9 | 일시 저장 기준 | 확정 · 코드 전환 완료(2026-12-18) | 일자·일시는 **KST(Asia/Seoul)** 기준. `TIMESTAMP`(without time zone)에 KST 벽시계 시각을 저장한다. 기존 UTC 설정은 2026-12-18 KST로 전환했다(`hibernate.jdbc.time_zone: Asia/Seoul`, 접속 세션 `SET TIME ZONE 'Asia/Seoul'`, `Clock` Asia/Seoul)(`db-naming-rules.md` §2.7, 부록 A.5). 응답 `receivedAt`은 +09:00 그대로. DB 기본값(CURRENT_TIMESTAMP)도 KST 세션 기준으로 맞춘다. |
+| D-INQ-9 | 일시 저장 기준 | 확정 · 코드 전환 완료(2026-12-18) | 일자·일시는 **KST(Asia/Seoul)** 기준. `TIMESTAMP`(without time zone)에 KST 벽시계 시각을 저장한다. 기존 UTC 설정은 2026-12-18 KST로 전환했다(`hibernate.jdbc.time_zone: Asia/Seoul`, 접속 세션 `SET TIME ZONE 'Asia/Seoul'`, `Clock` Asia/Seoul)(`db-naming-rules.md` §2.7, 부록 A.5). 응답 `regDt`(2026-12-19 `receivedAt`에서 이름 변경, D-NAME-11)은 +09:00 그대로. DB 기본값(CURRENT_TIMESTAMP)도 KST 세션 기준으로 맞춘다. |
 | D-INQ-10 | 엔티티 위치 | 제안 | 문의 엔티티는 지금은 `homepage-app`에 둔다. 그룹웨어 문의함(office-app)에서도 쓰게 되면 `common` 또는 `groupware`로 옮긴다. |
 | D-INQ-11 | CORS | 확정 | homepage-web Vite가 `/api`를 8081로 프록시하므로 CORS 설정을 추가하지 않았다. |
 | D-INQ-12 | Testcontainers 버전 | 확정 | Docker Engine 29+(최소 API 1.41)에서 Boot 3.4.1 BOM의 Testcontainers 1.20.x가 실패해 homepage-app에서 1.21.4 BOM으로 올렸다. |
@@ -130,3 +130,13 @@
 | D-ERP-20 | 마이그레이션 수정 방식 | 확정 | 로컬 DB를 `scripts/dev-down.cmd -ResetD`로 초기화했으므로 PR 전 table/V10·data/V7을 직접 고친다(새 버전 없음). |
 | D-ERP-21 | 상태 전이 API | 제안 | `POST /api/{자원}/{키}/{행위}`(동사 kebab-case), 상태 충돌은 409 `INVALID_STATE`. api-guide 2장·4장과 `ErrorCode`에 반영, PR 검수에서 확정. |
 | D-ERP-22 | 상태 코드 이름 | 확정 | 견적 상태 보완요청을 `SUPPL` → `SUPPL_REQ`로 바꾼다(보완요청 유형 `SUPPL_TP.SUPPL`과 혼동 방지). |
+
+## 2026-12-19 명명규칙 비준수 정리 (API 필드·`_no` 정의)
+
+근거: GoldTree 답변(2026-12-19, 점검 결과 1번·2번 추천안, 3번 수정). 점검 범위: table/V1~V10, data/V1~V7, `docs/api/*.openapi.yaml`. DB 컬럼은 모두 규칙에 맞았다.
+
+| # | 항목 | 상태 | 내용 |
+|---|---|---|---|
+| D-NAME-11 | 문의 API 필드 | 확정 | `homepage-inquiry.openapi.yaml` 0.2.0: 요청 `inquiryDesc` → `inquiryCont`(컬럼 `inquiry_cont`), 응답 `receivedAt` → `regDt`(컬럼 `reg_dt`). 길이 제한을 DB 컬럼과 같게(api-guide 12장): `email` 254, `budgetDesc`·`hopeDesc` 1000, `inquiryCont` 4000. homepage-web은 아직 이 API를 부르지 않아 화면 영향 없음. API 계약 담당(Cursor) 검수 필요 |
+| D-NAME-12 | `_no` 정의 | 확정 | `_no`는 우리가 채번한 번호에 더해 **외부 기관이 발급한 등록번호**(사업자등록번호 등)도 쓴다. `tb_erp_customer_m.biz_reg_no`는 그대로 둔다(마이그레이션 없음). 전화번호는 등록번호가 아니라 계속 `_tel` |
+| D-NAME-13 | 배열 필드 이름 | 확정 | 같은 컬럼 값의 목록은 **원소 컬럼 camelCase 복수형**(api-guide 3장 v1.2). `LoginUser.roles`·`modules` → `roleCds`·`moduleCds`(`office-auth.openapi.yaml` 0.3.0, 백엔드·office-web 함께). `originQuoteNos`는 이미 맞음. 세션 객체 `LoginUser` serialVersionUID 3으로 올림(기존 세션은 다시 로그인) |

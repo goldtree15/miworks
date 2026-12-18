@@ -107,7 +107,7 @@ export default function ApiCheckPage() {
         <h2>1. 세션</h2>
         {user ? (
           <div data-testid="session">
-            {user.loginId} ({user.userNm}) · 역할 {user.roles.join(',')} · 모듈 {user.modules.join(',')} · pwInitYn{' '}
+            {user.loginId} ({user.userNm}) · 역할 {user.roleCds.join(',')} · 모듈 {user.moduleCds.join(',')} · pwInitYn{' '}
             {user.pwInitYn} · pwExpiredYn {user.pwExpiredYn} <button onClick={doLogout}>로그아웃</button>
           </div>
         ) : (

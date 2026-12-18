@@ -1,6 +1,6 @@
 # DB 네이밍·용어·도메인 규칙 (통합)
 
-버전: **v1.2** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.3** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
 
 상태: **확정, 2026-12-18**
 이전 확정일: 2026-12-17 (Asia/Seoul) · 근거: `common-table-design-intent.md`(로컬 설계 문서, 미공개) (옵션 1 확정)
@@ -154,7 +154,7 @@ tb_{시스템}_{정보}_{성격}
 | `_cont` | 긴 본문 | `CONT4000` | `VARCHAR(4000)` | **1000자를 넘을 수 있는 본문**(문의 내용·게시글 본문 등). 짧은 부가 설명은 `_desc`. 예 `inquiry_cont`. `_cnt`(건수)와 혼동 주의 |
 | `_id` | 로그인 아이디 | `LOGIN_ID` | `VARCHAR(20)` | **로그인 아이디 전용**. 예 `login_id`, `reg_id`, `upd_id`, `grant_id`, `target_login_id`. 일반 대상·업무 키에 쓰지 않는다(→ `_key`) |
 | `_key` | 업무 키 | `KEY50` | `VARCHAR(50)` | **일반 대상·업무 키**(로그인 아이디가 아닌 식별 문자열). PK `seq`와 별개 UNIQUE 업무키·참조 키. 예 `target_key`, `work_key`, `file_key` |
-| `_no` | 채번번호 | `NO` | `VARCHAR(20)` 초안 | 업무 채번 문자열(견적번호·전표번호·사번·문서번호 등). `_id`(로그인)·`_key`(업무 키)와 구분. 숫자만이어도 앞자리 0·접두 문자를 위해 문자형. 채번 규칙(접두·연도·순번)은 업무별 문서 |
+| `_no` | 번호 | `NO` | `VARCHAR(20)` 초안 | 업무 채번 문자열(견적번호·전표번호·사번·문서번호 등)과 **외부 기관이 발급한 등록번호**(사업자등록번호 `biz_reg_no` 등, 2026-12-19). 전화번호는 등록번호가 아니므로 `_tel`. `_id`(로그인)·`_key`(업무 키)와 구분. 숫자만이어도 앞자리 0·접두 문자를 위해 문자형. 채번 규칙(접두·연도·순번)은 업무별 문서 |
 | `_dt` | 일시 | `DT` | `TIMESTAMP` (without time zone) | 표시 `yyyy-MM-dd HH:mm:ss` (Q-5). **일시(날짜+시각)만**. **저장 기준: KST(Asia/Seoul)** — KST 벽시계 시각을 그대로 저장(§2.7) |
 | `_date` | 일자 | `DATE` | `DATE` | 표시 `yyyy-MM-dd` (Q-5). 예 권한 시작·종료일. **`DATE` 타입 컬럼은 반드시 `_date`**(`_dt` 금지). **일자 기준: KST(Asia/Seoul) 날짜**(§2.7) |
 | `_amt` | 금액 | `AMT` | `NUMERIC(18,2)` 초안 | 정수 16 + 소수 2. 공급가·세액·합계 등. 통화=원(별도 통화코드 컬럼 없음, 1차) |
@@ -592,6 +592,7 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 | 2026-12-18 | 스키마 적용 방식 | 처음 SQL(table/V1~, data/V1~)을 최종 규칙대로 재작성하고 로컬 DB를 1회 초기화한다. 운영 DB 생성 전 1회성 예외 |
 | 2026-12-19 | 견적 슬라이스 등록 | 단어 `merge`(§1.3), 도메인 `ADDR`(`base_addr`·`detail_addr`, §2.5), 공통코드 그룹 `QUOTE_STS` 값·`QUOTE_TP`·`SUPPL_TP`·`LINE_TP`·`PROJECT_CLS1_TP`·`PROJECT_CLS2_TP`·`CUSTOMER_TP`(§8.2), §6 예정 컬럼 이름 확정(`project_cls1_tp`·`project_cls2_tp` 등). table/V10·data/V7 (의도 `docs/intent/quote-design-contract.md`) |
 | 2026-12-19 | 견적 설계 결정 반영 | 단어 `margin`(§1.3), §6 `margin_amt`(`offer_amt` 대신)·`tax_cls1_tp`·`tax_cls2_tp`·업태·종목·우편번호, `QUOTE_STS` `SUPPL` → `SUPPL_REQ`(보완요청 유형 `SUPPL_TP.SUPPL`과 혼동 방지), `PROJECT_CLS2_TP` 값을 `VMD`·`ARCH`·`EXHIB`로, 견적 프로젝트 부분 UNIQUE(§4 4번). 근거 `docs/decisions.md` 2026-12-19 견적 설계 |
+| 2026-12-19 | `_no` 정의 보완 | `_no`에 외부 기관이 발급한 등록번호(사업자등록번호)를 포함. `biz_reg_no` 유지 (§2.1, `decisions.md` D-NAME-12) |
 
 ---
 
@@ -675,7 +676,7 @@ FK로 묶인 컬럼은 참조·피참조를 **같은 버전에서 함께** 바�
 | `tb_cm_user_m.email`, `tb_hp_inquiry_m.email` | `VARCHAR(100)` | `EMAIL` `VARCHAR(254)` (§2.5) | `VARCHAR(254)`로 늘림(손실 없음). 엔티티 `length`·API `maxLength` 100 검토 |
 | `tb_hp_inquiry_m.budget_desc` | `VARCHAR(100)` | `_desc` `VARCHAR(1000)` | `VARCHAR(1000)`으로 변경(늘리는 쪽, 손실 없음). `HpInquiry` `length` 100 → 1000. API `maxLength` 100은 그대로 두거나 1000으로 늘림(선택) |
 | `tb_hp_inquiry_m.hope_desc` | `VARCHAR(200)` | `_desc` `VARCHAR(1000)` | `VARCHAR(1000)`으로 변경(손실 없음). `HpInquiry` `length` 200 → 1000. API `maxLength` 200은 그대로 두거나 늘림(선택) |
-| `tb_hp_inquiry_m.inquiry_desc` | `VARCHAR(2000)` NOT NULL | 긴 본문 `_cont` `VARCHAR(4000)` | 컬럼 이름 `inquiry_cont`로 변경 + `VARCHAR(4000)`(늘리는 쪽, 손실 없음). `HpInquiry` `@Column(name)`·`length` 변경. **API 영향**: 요청 필드명 `inquiryDesc`(`homepage-inquiry.openapi.yaml` 114·155행)는 DB 컬럼과 별개라 바꾸지 않아도 동작한다 — 규칙 통일을 위해 `inquiryCont`로 바꿀지는 Cursor(API 계약 담당)와 정함. `maxLength` 2000은 DB 4000 안이므로 유지 가능. 컬럼 주석 "DESC 도메인 확장(2000)" 삭제 |
+| `tb_hp_inquiry_m.inquiry_desc` | `VARCHAR(2000)` NOT NULL | 긴 본문 `_cont` `VARCHAR(4000)` | 컬럼 이름 `inquiry_cont`로 변경 + `VARCHAR(4000)`(늘리는 쪽, 손실 없음). `HpInquiry` `@Column(name)`·`length` 변경. **API 영향**: 요청 필드명 `inquiryDesc`(`homepage-inquiry.openapi.yaml` 114·155행)는 DB 컬럼과 별개라 바꾸지 않아도 동작한다 — 2026-12-19 `inquiryCont`로 바꾸고 `maxLength`를 4000으로 맞췄다(D-NAME-11). 컬럼 주석 "DESC 도메인 확장(2000)" 삭제 |
 
 (`tb_cm_audit_h.target_id` 길이 도메인 문제는 `_key`(`KEY50`) 도입으로 해소 — A.2.)
 
@@ -727,3 +728,4 @@ PK `seq` IDENTITY, `reg_*`/`upd_*` 기본 컬럼(감사·카운터 제외), `use
 | v1.0 | 2026-12-18 | 확정 (이전 확정 2026-12-17을 통합 개정). 버전 표기 시작(2026-12-18) |
 | v1.1 | 2026-12-18 | §6 용어 추가: 브랜드, 킥오프 일자, 마감일자, 프로젝트 분류(2단계), 통합 견적(ERP 추가 요구). 컬럼 이름은 예정이며 테이블 생성 시 확정 |
 | v1.2 | 2026-12-19 | 견적 슬라이스 테이블(table/V10) 생성에 맞춰 단어 `merge`·`margin`, 도메인 `ADDR`, 견적 공통코드 그룹 7개 등록, §6 컬럼 이름 확정(견적 설계 결정 D-ERP-13~19 반영) |
+| v1.3 | 2026-12-19 | §2.1 `_no` 정의에 외부 발급 등록번호 포함(D-NAME-12). 부록 A.3 `inquiry_cont` API 필드 정리 완료 표시(D-NAME-11) |
