@@ -6,6 +6,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Set;
+import kr.co.miws.common.api.ErrorCode;
+import kr.co.miws.office.web.JsonErrorWriter;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -33,8 +35,7 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
                 && user.passwordChangeRequired()
                 && req.getRequestURI().startsWith("/api/")
                 && !ALLOWED.contains(req.getRequestURI())) {
-            errors.write(res, HttpServletResponse.SC_FORBIDDEN, ApiError.PASSWORD_CHANGE_REQUIRED,
-                    "비밀번호를 변경한 뒤 이용할 수 있습니다.");
+            errors.write(res, ErrorCode.PASSWORD_CHANGE_REQUIRED);
             return;
         }
         chain.doFilter(req, res);

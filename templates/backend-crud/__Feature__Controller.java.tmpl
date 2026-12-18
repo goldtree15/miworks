@@ -1,0 +1,68 @@
+package kr.co.miws.office.__feature__;
+
+import jakarta.validation.Valid;
+import java.util.Map;
+import kr.co.miws.common.api.PageResponse;
+import kr.co.miws.__module__.__feature__.__Feature__Service;
+import kr.co.miws.office.__feature__.__Feature__Dtos.__Feature__CreateRequest;
+import kr.co.miws.office.__feature__.__Feature__Dtos.__Feature__Response;
+import kr.co.miws.office.__feature__.__Feature__Dtos.__Feature__Search;
+import kr.co.miws.office.__feature__.__Feature__Dtos.__Feature__UpdateRequest;
+import kr.co.miws.office.permission.MenuAction;
+import kr.co.miws.office.permission.MenuAuth;
+import kr.co.miws.office.permission.Menus;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * __label__ API. 컨트롤러는 권한 선언·검증·DTO 변환만 한다. 모든 메서드에 @MenuAuth(또는 @LoginOnly/@PublicApi).
+ * 계약: docs/api/office-__feature__.openapi.yaml
+ */
+@RestController
+public class __Feature__Controller {
+
+    /** 정렬 허용 필드(JSON 필드 → 엔티티 속성)와 기본 정렬. */
+    private static final Map<String, String> SORTS = Map.of(
+            "__keyField__", "__keyField__", "__nameField__", "__nameField__", "updDt", "updDt");
+    private static final Sort DEFAULT_SORT = Sort.by("__keyField__");
+
+    private final __Feature__Service service;
+
+    public __Feature__Controller(__Feature__Service service) {
+        this.service = service;
+    }
+
+    @MenuAuth(menu = Menus.__MENU_CD__, action = MenuAction.READ)
+    @GetMapping("/api/__resources__")
+    public PageResponse<__Feature__Response> search(@Valid __Feature__Search search) {
+        return PageResponse.of(service.search(search.keyword(), search.useYn(),
+                search.pageQuery().toPageable(SORTS, DEFAULT_SORT)), __Feature__Response::from);
+    }
+
+    @MenuAuth(menu = Menus.__MENU_CD__, action = MenuAction.READ)
+    @GetMapping("/api/__resources__/{__keyField__}")
+    public __Feature__Response get(@PathVariable String __keyField__) {
+        return __Feature__Response.from(service.get(__keyField__));
+    }
+
+    @MenuAuth(menu = Menus.__MENU_CD__, action = MenuAction.CREATE)
+    @PostMapping("/api/__resources__")
+    @ResponseStatus(HttpStatus.CREATED)
+    public __Feature__Response create(@Valid @RequestBody __Feature__CreateRequest body) {
+        return __Feature__Response.from(service.create(body.__keyField__(), body.__nameField__(), body.useYn()));
+    }
+
+    @MenuAuth(menu = Menus.__MENU_CD__, action = MenuAction.UPDATE)
+    @PutMapping("/api/__resources__/{__keyField__}")
+    public __Feature__Response update(@PathVariable String __keyField__,
+                                      @Valid @RequestBody __Feature__UpdateRequest body) {
+        return __Feature__Response.from(service.update(__keyField__, body.__nameField__(), body.useYn()));
+    }
+}

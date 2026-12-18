@@ -1,0 +1,93 @@
+package kr.co.miws.office.__feature__;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.endsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Map;
+import kr.co.miws.office.ApiTestSupport;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+
+/**
+ * __label__ API 최소 테스트(docs/api-guide.md 12장): 성공·검증·중복·없음·권한·세션·CSRF.
+ * 복사 위치: office-app/src/test/java/kr/co/miws/office/__feature__/
+ */
+class __Feature__ApiTest extends ApiTestSupport {
+
+    static final String URI = "/api/__resources__";
+
+    Session user;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        resetSeedUsers();
+        jdbc.update("DELETE FROM __table__ WHERE __key_col__ LIKE 'T\\_%'");
+        jdbc.update("DELETE FROM tb_cm_audit_h");
+        user = loginAs("__testUser__");
+    }
+
+    private ResultActions create(String key, String name) throws Exception {
+        return mvc.perform(user.apply(post(URI)).contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("__keyField__", key, "__nameField__", name, "useYn", "Y"))));
+    }
+
+    @Test
+    void 등록_조회_수정과_감사로그() throws Exception {
+        create("T_ONE", "하나").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.__keyField__").value("T_ONE"))
+                .andExpect(jsonPath("$.regId").value("__testUser__"))
+                .andExpect(jsonPath("$.regDt").value(endsWith("+09:00")));
+        mvc.perform(get(URI + "/T_ONE").session(user.http())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.__nameField__").value("하나"));
+        mvc.perform(user.apply(put(URI + "/T_ONE")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("__nameField__", "하나2", "useYn", "N"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.useYn").value("N"));
+        assertThat(jdbc.queryForList(
+                "SELECT action_cd || ':' || COALESCE(changed_cols, '') FROM tb_cm_audit_h WHERE target_tp = '__TARGET_TP__' ORDER BY seq",
+                String.class)).containsExactly("CREATE:", "UPDATE:__name_col__,use_yn");
+    }
+
+    @Test
+    void 목록은_페이징_응답() throws Exception {
+        create("T_A", "가").andExpect(status().isCreated());
+        create("T_B", "나").andExpect(status().isCreated());
+        mvc.perform(get(URI).session(user.http()).param("keyword", "t_").param("sort", "__keyField__,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].__keyField__").value(contains("T_B", "T_A")))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.totalCount").value(2));
+    }
+
+    @Test
+    void 검증_400_중복_409_없음_404() throws Exception {
+        mvc.perform(user.apply(post(URI)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("__keyField__", "bad key", "useYn", "X"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='__keyField__')].code").value(contains("INVALID_FORMAT")))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='__nameField__')].code").value(contains("REQUIRED")))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='useYn')].code").value(contains("INVALID_CODE")));
+        create("T_DUP", "중복").andExpect(status().isCreated());
+        create("T_DUP", "중복").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("__keyField__"));
+        mvc.perform(get(URI + "/T_NONE").session(user.http())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void 권한없음_403_세션없음_401_CSRF없음_403() throws Exception {
+        Session denied = loginAs("__deniedUser__");
+        mvc.perform(get(URI).session(denied.http())).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        mvc.perform(get(URI)).andExpect(status().isUnauthorized());
+        mvc.perform(post(URI).session(user.http()).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("__keyField__", "T_X", "__nameField__", "x", "useYn", "Y"))))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+    }
+}

@@ -1,0 +1,50 @@
+package kr.co.miws.office.__feature__;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDateTime;
+import kr.co.miws.common.api.PageQuery;
+import kr.co.miws.__module__.__feature__.__Entity__;
+import kr.co.miws.office.web.YnCode;
+
+/**
+ * __label__ API 요청·응답. JSON 필드 = DB 컬럼 camelCase, 여부 "Y"/"N", 일시 +09:00(전역 설정).
+ * 복사 위치: office-app/src/main/java/kr/co/miws/office/__feature__/
+ */
+final class __Feature__Dtos {
+
+    static final String KEY_PATTERN = "^[A-Z0-9][A-Z0-9_]{0,19}$";
+
+    private __Feature__Dtos() {
+    }
+
+    record __Feature__Search(@Size(max = 50) String keyword, @YnCode String useYn,
+                             Integer page, Integer size, String sort) {
+        PageQuery pageQuery() {
+            return new PageQuery(page, size, sort);
+        }
+    }
+
+    /** 등록: 업무 키 포함. 길이는 DB 컬럼 길이와 같게. */
+    record __Feature__CreateRequest(
+            @NotBlank @Pattern(regexp = KEY_PATTERN, message = "대문자·숫자·밑줄 20자 이내여야 합니다.") String __keyField__,
+            @NotBlank @Size(max = 100) String __nameField__,
+            @NotNull @YnCode String useYn) {
+    }
+
+    /** 수정: 편집 가능한 필드 전부(업무 키 제외, useYn 포함). */
+    record __Feature__UpdateRequest(
+            @NotBlank @Size(max = 100) String __nameField__,
+            @NotNull @YnCode String useYn) {
+    }
+
+    record __Feature__Response(String __keyField__, String __nameField__, String useYn,
+                               String regId, LocalDateTime regDt, String updId, LocalDateTime updDt) {
+        static __Feature__Response from(__Entity__ e) {
+            return new __Feature__Response(e.get__KeyField__(), e.get__NameField__(), e.getUseYn(),
+                    e.getRegId(), e.getRegDt(), e.getUpdId(), e.getUpdDt());
+        }
+    }
+}

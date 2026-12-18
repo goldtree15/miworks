@@ -1,0 +1,18 @@
+-- [뼈대] __label__ 마스터 테이블. 복사 위치: common/src/main/resources/db/migration/table/V{다음번호}__{설명}.sql
+-- 규칙: docs/db-naming-guide.md (점검표 15장). 업무 컬럼은 이 자리에 추가한다.
+
+CREATE TABLE __table__ (
+    seq            BIGINT         GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    __key_col__    VARCHAR(20)    NOT NULL,
+    __name_col__   VARCHAR(100)   NOT NULL,
+    -- TODO 업무 컬럼 추가(접미 규칙: _cd·_tp·_sts·_amt·_date ...)
+    use_yn         VARCHAR(1)     NOT NULL DEFAULT 'Y',
+    reg_id         VARCHAR(20)    NOT NULL,
+    reg_dt         TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    upd_id         VARCHAR(20)    NOT NULL,
+    upd_dt         TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk___tableAbbr___key UNIQUE (__key_col__),
+    CONSTRAINT ck___tableAbbr___use CHECK (use_yn IN ('Y', 'N'))
+);
+
+COMMENT ON TABLE __table__ IS '__label__ 마스터';

@@ -1,5 +1,6 @@
 package kr.co.miws.homepage.inquiry;
 
+import kr.co.miws.common.api.ApiError;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;

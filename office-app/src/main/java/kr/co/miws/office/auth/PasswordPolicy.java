@@ -1,7 +1,8 @@
 package kr.co.miws.office.auth;
 
 import java.util.regex.Pattern;
-import org.springframework.http.HttpStatus;
+import kr.co.miws.common.api.ApiException;
+import kr.co.miws.common.api.ErrorCode;
 
 /**
  * 비밀번호 정책(기획서 data-model §2.1, V2 주석): 8자 이상 + 영문 + 숫자 + 특수문자.
@@ -36,7 +37,7 @@ final class PasswordPolicy {
 
     static void check(String pw) {
         if (!satisfies(pw)) {
-            throw new AuthException(HttpStatus.BAD_REQUEST, ApiError.PASSWORD_POLICY, MESSAGE);
+            throw new ApiException(ErrorCode.PASSWORD_POLICY, MESSAGE);
         }
     }
 }
