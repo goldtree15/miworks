@@ -58,11 +58,27 @@ cd miworks
 1. **File → Open** → `C:\Dev\miworks` (루트의 `settings.gradle`이 있는 폴더)
 2. Gradle 프로젝트로 인식되면 Import
 3. Project SDK를 **Java 21**로 설정
-4. 실행 구성:
-   - `kr.co.miws.office.OfficeApplication` — Active profiles: `local`
-   - `kr.co.miws.homepage.HomepageApplication` — Active profiles: `local`
+4. 실행 구성: 저장소의 `.run/`에 공유 실행 구성이 있어 Run 목록에 자동으로 나타납니다.
+   - `office-app` — `kr.co.miws.office.OfficeApplication`, Active profiles: `local`
+   - `homepage-app` — `kr.co.miws.homepage.HomepageApplication`, Active profiles: `local`
+   - `backend` — 위 둘을 한 번에 실행(Services 창에서 앱별 로그를 나눠 봄)
 
 또는 Gradle 태스크: `office-app:bootRun`, `homepage-app:bootRun`
+
+### 백엔드 로그를 IntelliJ에서 실시간으로 보기
+
+스크립트는 DB와 React만 띄우고, 백엔드는 IntelliJ에서 실행합니다.
+
+```bat
+scripts\dev-up.cmd -NoBackend
+```
+
+그다음 IntelliJ Run 목록에서 `office-app`(필요하면 `backend`)을 실행하면 Run/Services 창에 로그가 실시간으로 나오고, 디버그 실행·중단점도 그대로 쓸 수 있습니다.
+
+- 실행 구성은 Project SDK(Java 21)로 실행되므로 시스템 `JAVA_HOME`이 JDK 27이어도 상관없습니다.
+- 비밀번호 관련 설정은 따로 필요 없습니다. 시드 사용자 초기 비밀번호는 Flyway `data/V4`가 넣고(평문은 저장소 밖에서 공유), 첫 로그인 때 변경을 요구합니다. 공유 실행 구성 파일에 비밀값을 적지 않습니다.
+- 종료: IntelliJ에서 앱을 멈추고 `scripts\dev-down.cmd`로 DB와 React를 내립니다. `dev-down`은 8080, 8081 포트를 쓰는 프로세스도 종료하므로 IntelliJ에서 실행 중인 앱도 함께 멈춥니다.
+- 스크립트로 백엔드까지 띄운 경우의 로그는 `.dev\logs\office-app.log`에 남습니다. 실행 구성의 **Logs** 탭에 이 파일을 추가해 IntelliJ에서 볼 수도 있지만, 위 방식(IntelliJ에서 직접 실행)을 권장합니다.
 
 ## 한 번에 기동·종료 (Windows 스크립트)
 
@@ -79,7 +95,7 @@ scripts\dev-up.cmd
 - 예전처럼 앱마다 PowerShell 창을 띄우려면 `-ShowWindows`를 붙입니다(창을 닫으면 그 앱이 종료).
 - 현재 Java가 21이 아니면(예: 시스템 JAVA_HOME이 JDK 27) `%USERPROFILE%\.jdks`, `C:\Program Files\Java` 등에서 JDK 21을 찾아 이번 실행에만 사용합니다. 시스템 설정은 바꾸지 않습니다.
 - 이미 응답 중인 앱은 건너뛰고, `node_modules`가 없으면 `npm install`을 먼저 실행합니다.
-- 기타 옵션: `-NoHomepage`(홈페이지 쪽 생략), `-NoWeb`(백엔드만), `-Open`(기동 후 브라우저 열기)
+- 기타 옵션: `-NoHomepage`(홈페이지 쪽 생략), `-NoWeb`(백엔드만), `-NoBackend`(DB·React만, 백엔드는 IntelliJ에서 실행), `-Open`(기동 후 브라우저 열기)
 
 종료:
 
