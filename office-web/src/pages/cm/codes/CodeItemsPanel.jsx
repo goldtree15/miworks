@@ -112,10 +112,16 @@ export default function CodeItemsPanel({ groupCd, canCreate, canUpdate }) {
               </tr>
             </thead>
             <tbody>
-              {items.length === 0 ? (
+              {!data ? (
                 <tr>
                   <td className="ui-empty" colSpan={5}>
-                    {loading ? '불러오는 중…' : '등록된 코드가 없습니다.'}
+                    {loading ? '불러오는 중…' : '목록을 불러오지 못했습니다.'}
+                  </td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td className="ui-empty" colSpan={5}>
+                    등록된 코드가 없습니다.
                   </td>
                 </tr>
               ) : (

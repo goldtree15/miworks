@@ -7,7 +7,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { setApiHandlers } from '../api/client.js'
+import { ensureCsrfOnStart, setApiHandlers } from '../api/client.js'
 import { sessionApi } from '../api/session.js'
 import OfficeShell from '../layouts/OfficeShell.jsx'
 import { NoticeProvider } from './notice.jsx'
@@ -64,6 +64,8 @@ export function AppRoot() {
   }, [])
 
   useEffect(() => {
+    // docs/api-guide.md 7장: CSRF 쿠키가 없으면 앱 시작 때 GET /api/auth/csrf 1회
+    ensureCsrfOnStart().catch(() => {})
     setApiHandlers({
       onUnauthenticated: () => {
         clear()
@@ -138,7 +140,8 @@ export function OfficeRoute() {
 
   if (status === 'unknown') return <div className="ui-state">불러오는 중…</div>
   if (status === 'out') return <Navigate to={loginPath(pathname + search)} replace />
-  if (user.pwInitYn === 'Y') return <Navigate to="/password" replace />
+  // LoginPage와 같음: 첫 로그인·90일 경과는 /password. 90일은 유지 가능(PasswordChangePage).
+  if (user.pwInitYn === 'Y' || user.pwExpiredYn === 'Y') return <Navigate to="/password" replace />
 
   const shellMenu = toShellMenu(menus)
   // 가장 구체적인(긴) 메뉴 URI를 현재 메뉴로 본다(/cm/codes/X → CM_CODE, /cm → CM_HOME).
