@@ -87,10 +87,13 @@ class CodeApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='groupCd')].code").value(contains("INVALID_FORMAT")))
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='groupNm')].code").value(contains("REQUIRED")))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='groupNm')].message").value(contains("필수 입력 항목입니다.")))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='useYn')].message").value(contains("Y 또는 N이어야 합니다.")))
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='useYn')].code").value(contains("INVALID_CODE")));
         postJson(admin, "/api/code-groups", Map.of("groupCd", "T_LONG", "groupNm", "가".repeat(51), "useYn", "Y"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors[0].code").value("TOO_LONG"));
+                .andExpect(jsonPath("$.fieldErrors[0].code").value("TOO_LONG"))
+                .andExpect(jsonPath("$.fieldErrors[0].message").value("50자 이하로 입력해 주세요."));
         mvc.perform(admin.apply(post("/api/code-groups")).contentType(MediaType.APPLICATION_JSON).content("{bad"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))

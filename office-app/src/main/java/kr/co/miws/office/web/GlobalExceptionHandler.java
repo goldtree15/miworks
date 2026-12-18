@@ -1,5 +1,6 @@
 package kr.co.miws.office.web;
 
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import kr.co.miws.common.api.ApiError;
@@ -39,7 +40,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BindException.class)
     public ResponseEntity<ApiError> invalid(BindException e) {
         List<ApiError.FieldError> fields = e.getFieldErrors().stream()
-                .map(f -> ApiError.FieldError.of(f.getField(), fieldCode(f.getCode()), f.getDefaultMessage()))
+                .map(f -> {
+                    FieldErrorCode code = fieldCode(f.getCode());
+                    return ApiError.FieldError.of(f.getField(), code, fieldMessage(f, code));
+                })
                 .toList();
         return body(ErrorCode.VALIDATION_FAILED, new ApiError(ErrorCode.VALIDATION_FAILED.name(),
                 ErrorCode.VALIDATION_FAILED.defaultMessage(), fields));
@@ -83,7 +87,30 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(code.status()).body(error);
     }
 
-    /** Bean Validation 제약 이름 → 필드 오류 코드. 표에 없는 제약은 쓰지 않는다(backend-guide 검증 표). */
+    /**
+     * 필드 오류 문구. 제약에 직접 쓴 message가 있으면 그것, 없으면 코드별 한국어 문구(요청 언어와 상관없이 같게).
+     */
+    static String fieldMessage(org.springframework.validation.FieldError f, FieldErrorCode code) {
+        java.util.Map<String, Object> attrs = java.util.Map.of();
+        String template = null;
+        if (f.contains(ConstraintViolation.class)) {
+            ConstraintViolation<?> v = f.unwrap(ConstraintViolation.class);
+            attrs = v.getConstraintDescriptor().getAttributes();
+            template = v.getMessageTemplate();
+        }
+        if (template != null && !template.startsWith("{")) {
+            return template;
+        }
+        return switch (code) {
+            case REQUIRED -> "필수 입력 항목입니다.";
+            case TOO_LONG -> attrs.get("max") + "자 이하로 입력해 주세요.";
+            case OUT_OF_RANGE -> "허용 범위를 벗어났습니다.";
+            case INVALID_CODE -> "허용되지 않는 값입니다.";
+            default -> "형식이 올바르지 않습니다.";
+        };
+    }
+
+    /** Bean Validation 제약 이름 → 필드 오류 코드. 표에 없는 제약은 쓰지 않는다(docs/api-guide.md 검증 표). */
     static FieldErrorCode fieldCode(String constraint) {
         return switch (constraint == null ? "" : constraint) {
             case "NotNull", "NotBlank", "NotEmpty" -> FieldErrorCode.REQUIRED;
