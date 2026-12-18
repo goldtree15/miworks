@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 엠아이웍스 사내 API — 로그인(그룹웨어·ERP 공통)
-  version: 0.1.0
+  version: 0.2.0
   description: |
     사내 시스템(그룹웨어·ERP) 공통 ID/PW 로그인. 서버: office-app (로컬 8080).
     office-web(Vite 5173)이 `/api`를 8080으로 프록시하므로 같은 출처로 호출한다(CORS 없음).
@@ -18,17 +18,23 @@ info:
     - 토큰이 없거나 틀리면 `403 CSRF_INVALID`.
 
     ## 첫 로그인 비밀번호 변경 강제
-    - `passwordChangeRequired=true`이면 비밀번호를 바꾸기 전까지 `/api/auth/me`, `/api/auth/password`,
+    - `pwInitYn="Y"`이면 비밀번호를 바꾸기 전까지 `/api/auth/me`, `/api/auth/password`,
       `/api/auth/logout`, `/api/auth/csrf` 외 모든 `/api/**`가 `403 PASSWORD_CHANGE_REQUIRED`다.
-    - `passwordExpired=true`(마지막 변경 후 90일)는 **알람만** 띄운다. 변경(`/password`) 또는 유지(`/password/keep`)를 고르게 한다.
+    - `pwExpiredYn="Y"`(마지막 변경 후 90일)는 **알람만** 띄운다. 변경(`/password`) 또는 유지(`/password/keep`)를 고르게 한다.
 
     ## 권한
-    - 응답의 `roles`, `modules`는 메뉴 노출용이다. 최종 권한 검사는 서버가 한다.
+    - 메뉴·버튼 표시는 `GET /api/auth/menus`(메뉴별 조회·등록·수정·삭제 권한)로 한다. 최종 권한 검사는 서버가 한다(docs/api-guide.md 8장).
+    - 응답의 `roles`, `modules`는 참고용이다.
     - `modules`가 비어 있으면(90일 미접속 회수 등) 로그인은 되지만 업무 화면은 쓸 수 없다. 안내 문구와
       "인사담당자에게 사용권한 요청"을 보여 준다(Q-133). 회수 배치 자체는 이번 범위가 아니다.
 
     ## 오류 응답
-    모든 오류는 `ApiError` 형식. 화면 분기는 `code`로 하고 `message`는 그대로 보여 줘도 된다.
+    모든 오류는 `ApiError` 형식(`code`, `message`, `fieldErrors` 항상 포함). 화면 분기는 `code`로 하고 `message`는 그대로 보여 줘도 된다.
+    공통 규칙: docs/api-guide.md
+
+    ## 변경 이력
+    - 0.2.0(2026-12-18): `LoginUser`의 `passwordChangeRequired`·`passwordExpired`(boolean) → `pwInitYn`·`pwExpiredYn`("Y"/"N"),
+      `seq` 제거. `ApiError`에 `fieldErrors` 추가, `remainingAttempts` 제거(남은 횟수는 `message`에 포함). `GET /api/auth/menus` 추가.
 servers:
   - url: http://localhost:8080
     description: 로컬 office-app
@@ -38,7 +44,7 @@ paths:
       operationId: login
       summary: 로그인
       description: |
-        - 없는 ID와 틀린 비밀번호는 같은 `401 INVALID_CREDENTIALS`로 응답한다. 등록된 ID면 `remainingAttempts`가 붙는다.
+        - 없는 ID와 틀린 비밀번호는 같은 `401 INVALID_CREDENTIALS`로 응답한다. 등록된 ID면 `message` 끝에 남은 시도 횟수가 붙는다(예 `(남은 시도 4회)`).
         - 연속 5회 실패하면 잠기고 `423 ACCOUNT_LOCKED`. 잠긴 계정은 비밀번호가 맞아도 423이다.
           잠금 해제(관리자 해제·재설정 메일)는 사원관리 범위로 아직 없다.
         - 사용중지(퇴사 등) 계정은 비밀번호가 맞을 때만 `403 ACCOUNT_DISABLED`.
@@ -157,17 +163,41 @@ paths:
     post:
       operationId: keepPassword
       summary: 90일 알람에서 현재 비밀번호 유지
-      description: 유지하면 갱신한 것으로 본다(Q-115). 첫 로그인(`passwordChangeRequired=true`)에서는 쓸 수 없다.
+      description: 유지하면 갱신한 것으로 본다(Q-115). 첫 로그인(`pwInitYn="Y"`)에서는 쓸 수 없다.
       parameters:
         - $ref: '#/components/parameters/XsrfHeader'
       responses:
         '200':
-          description: 유지 처리(`passwordExpired=false`)
+          description: 유지 처리(`pwExpiredYn="N"`)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LoginUser' }
         '403':
           description: '`PASSWORD_CHANGE_REQUIRED` | `CSRF_INVALID`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+  /api/auth/menus:
+    get:
+      operationId: myMenus
+      summary: 내 메뉴와 메뉴별 권한
+      description: |
+        조회 권한(`readYn="Y"`)이 있고 메뉴의 시스템(`sysCd`) 모듈 권한이 유효한 메뉴만, `sysCd` → `sortOrd` 순.
+        메뉴 트리는 `upperMenuCd`로 만든다. 버튼은 `createYn`·`updateYn`으로 표시한다. 매 요청 DB 기준(권한 변경 즉시 반영).
+      responses:
+        '200':
+          description: 내 메뉴
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/MenuPermission' }
+        '401':
+          description: '`UNAUTHENTICATED`'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApiError' }
@@ -194,9 +224,8 @@ components:
         newPassword: { type: string, format: password, minLength: 8, maxLength: 64 }
     LoginUser:
       type: object
-      required: [seq, loginId, userNm, roles, modules, passwordChangeRequired, passwordExpired]
+      required: [loginId, userNm, roles, modules, pwInitYn, pwExpiredYn]
       properties:
-        seq: { type: integer, format: int64 }
         loginId: { type: string }
         userNm: { type: string }
         deptCd: { type: string, nullable: true }
@@ -208,32 +237,47 @@ components:
           type: array
           description: '오늘 기준 유효한 모듈 사용권한(SYS_CD). 예: GW, ERP'
           items: { type: string }
-        passwordChangeRequired:
-          type: boolean
-          description: 첫 로그인(초기 비밀번호). true면 비밀번호 변경 화면만 허용
-        passwordExpired:
-          type: boolean
-          description: 마지막 변경 후 90일 경과. 변경/유지 알람 표시
+        pwInitYn:
+          type: string
+          enum: [Y, N]
+          description: 첫 로그인(초기 비밀번호, tb_cm_user_m.pw_init_yn). Y면 비밀번호 변경 화면만 허용
+        pwExpiredYn:
+          type: string
+          enum: [Y, N]
+          description: 마지막 변경 후 90일 경과. Y면 변경/유지 알람 표시
+    MenuPermission:
+      type: object
+      required: [menuCd, menuNm, sysCd, sortOrd, readYn, createYn, updateYn, deleteYn]
+      properties:
+        menuCd: { type: string, example: CM_CODE }
+        menuNm: { type: string, example: 공통코드관리 }
+        upperMenuCd: { type: string, nullable: true, example: CM_HOME }
+        sysCd: { type: string, description: 'SYS_CD: CM | GW | ERP | HP', example: CM }
+        menuUri: { type: string, nullable: true, description: '프론트 라우트. null이면 펼침 그룹', example: /cm/codes }
+        sortOrd: { type: integer }
+        readYn: { type: string, enum: [Y, N] }
+        createYn: { type: string, enum: [Y, N] }
+        updateYn: { type: string, enum: [Y, N] }
+        deleteYn: { type: string, enum: [Y, N] }
     ApiError:
       type: object
-      required: [code, message]
+      description: 모든 API 공통 오류 본문(docs/api-guide.md 4장). 오류 코드 전체 목록도 그 문서에 있다.
+      required: [code, message, fieldErrors]
       properties:
         code:
           type: string
-          enum:
-            - INVALID_REQUEST
-            - VALIDATION_FAILED
-            - INVALID_CREDENTIALS
-            - ACCOUNT_LOCKED
-            - ACCOUNT_DISABLED
-            - UNAUTHENTICATED
-            - ACCESS_DENIED
-            - CSRF_INVALID
-            - PASSWORD_CHANGE_REQUIRED
-            - PASSWORD_POLICY
-            - PASSWORD_REUSED
-            - CURRENT_PASSWORD_MISMATCH
+          description: |
+            이 API에서 나오는 값: INVALID_REQUEST, VALIDATION_FAILED, INVALID_CREDENTIALS, ACCOUNT_LOCKED, ACCOUNT_DISABLED,
+            UNAUTHENTICATED, ACCESS_DENIED, CSRF_INVALID, PASSWORD_CHANGE_REQUIRED, PASSWORD_POLICY, PASSWORD_REUSED,
+            CURRENT_PASSWORD_MISMATCH, INTERNAL_ERROR
         message: { type: string }
-        remainingAttempts:
-          type: integer
-          description: '`INVALID_CREDENTIALS`이고 등록된 ID일 때만. 잠금까지 남은 횟수'
+        fieldErrors:
+          type: array
+          description: 입력 항목 오류. 없으면 빈 배열
+          items:
+            type: object
+            required: [field, code, message]
+            properties:
+              field: { type: string }
+              code: { type: string, enum: [REQUIRED, TOO_LONG, INVALID_FORMAT, INVALID_CODE, OUT_OF_RANGE, DUPLICATE, CONSENT_REQUIRED] }
+              message: { type: string }

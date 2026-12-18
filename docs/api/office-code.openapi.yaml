@@ -1,0 +1,336 @@
+openapi: 3.0.3
+info:
+  title: 엠아이웍스 사내 API — 공통코드
+  version: 0.1.0
+  description: |
+    공통코드 그룹(tb_cm_code_m)·상세(tb_cm_code_d) 관리와 선택 상자용 조회. 서버: office-app(로컬 8080).
+    기준 CRUD 템플릿이다. 공통 규칙(오류·목록·일시·CSRF·권한): docs/api-guide.md
+
+    - 관리 API(`/api/code-groups/**`)는 메뉴 `CM_CODE` 권한이 필요하다. 조회 = READ, 등록 = CREATE, 수정 = UPDATE.
+      시드 기준 `ADMIN` 역할(+ CM 모듈)만 가진다. 권한이 없으면 `403 ACCESS_DENIED`.
+    - 삭제 API는 없다. 사용 중지·복구는 `PUT`의 `useYn`.
+    - 상태 변경 요청(POST·PUT)은 `X-XSRF-TOKEN` 헤더가 필요하다. 없으면 `403 CSRF_INVALID`.
+    - 등록·수정은 감사 로그(tb_cm_audit_h, target_tp `CM_CODE_M`/`CM_CODE_D`)를 남긴다.
+servers:
+  - url: http://localhost:8080
+    description: 로컬 office-app
+paths:
+  /api/code-groups:
+    get:
+      operationId: searchCodeGroups
+      summary: 코드 그룹 목록(페이징)
+      parameters:
+        - { name: keyword, in: query, schema: { type: string, maxLength: 50 }, description: '그룹 코드·이름 부분 일치(대소문자 무시)' }
+        - { $ref: '#/components/parameters/UseYn' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+        - name: sort
+          in: query
+          description: '`필드,asc|desc`. 허용 필드: groupCd, groupNm, useYn, updDt. 기본 groupCd,asc'
+          schema: { type: string, example: 'groupCd,asc' }
+      responses:
+        '200':
+          description: 목록
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/CodeGroup' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createCodeGroup
+      summary: 코드 그룹 등록
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodeGroupCreateRequest' }
+      responses:
+        '201':
+          description: 등록됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodeGroup' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Duplicate' }
+  /api/code-groups/{groupCd}:
+    parameters: [ { $ref: '#/components/parameters/GroupCd' } ]
+    get:
+      operationId: getCodeGroup
+      summary: 코드 그룹 단건
+      responses:
+        '200':
+          description: 그룹
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodeGroup' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateCodeGroup
+      summary: 코드 그룹 수정(사용 중지·복구 포함)
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodeGroupUpdateRequest' }
+      responses:
+        '200':
+          description: 수정됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodeGroup' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/code-groups/{groupCd}/codes:
+    parameters: [ { $ref: '#/components/parameters/GroupCd' } ]
+    get:
+      operationId: listCodes
+      summary: 그룹의 상세 코드 전체(관리 화면용)
+      description: 정렬 순서(sortOrd) → 코드(codeCd). 페이징 없음.
+      parameters: [ { $ref: '#/components/parameters/UseYn' } ]
+      responses:
+        '200':
+          description: 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Code' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createCode
+      summary: 상세 코드 등록
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodeCreateRequest' }
+      responses:
+        '201':
+          description: 등록됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Code' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Duplicate' }
+  /api/code-groups/{groupCd}/codes/{codeCd}:
+    parameters:
+      - { $ref: '#/components/parameters/GroupCd' }
+      - { name: codeCd, in: path, required: true, schema: { type: string, maxLength: 20 } }
+    get:
+      operationId: getCode
+      summary: 상세 코드 단건
+      responses:
+        '200':
+          description: 코드
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Code' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateCode
+      summary: 상세 코드 수정(사용 중지·복구 포함)
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodeUpdateRequest' }
+      responses:
+        '200':
+          description: 수정됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Code' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/codes/{groupCd}:
+    parameters: [ { $ref: '#/components/parameters/GroupCd' } ]
+    get:
+      operationId: codeOptions
+      summary: 선택 상자용 코드(로그인한 누구나)
+      description: 그룹과 코드가 모두 사용 중(useYn=Y)인 것만, 정렬 순서대로. 그룹이 없거나 중지면 404.
+      responses:
+        '200':
+          description: 코드 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [codeCd, codeNm]
+                      properties:
+                        codeCd: { type: string, example: Y }
+                        codeNm: { type: string, example: 예 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    XsrfHeader:
+      name: X-XSRF-TOKEN
+      in: header
+      required: true
+      description: '`XSRF-TOKEN` 쿠키 값'
+      schema: { type: string }
+    GroupCd:
+      name: groupCd
+      in: path
+      required: true
+      schema: { type: string, maxLength: 20, example: YN_CD }
+    UseYn:
+      name: useYn
+      in: query
+      description: Y 또는 N. 없으면 전체
+      schema: { type: string, enum: [Y, N] }
+    Page:
+      name: page
+      in: query
+      description: 1부터. 기본 1
+      schema: { type: integer, minimum: 1, default: 1 }
+    Size:
+      name: size
+      in: query
+      description: 기본 20, 최대 100
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  responses:
+    BadRequest:
+      description: '`VALIDATION_FAILED`(fieldErrors 확인) 또는 `INVALID_REQUEST`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Unauthenticated:
+      description: '`UNAUTHENTICATED`(로그인 안 됨·세션 만료)'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Forbidden:
+      description: '`ACCESS_DENIED`(메뉴 권한 없음) | `CSRF_INVALID` | `PASSWORD_CHANGE_REQUIRED`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFound:
+      description: '`NOT_FOUND`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Duplicate:
+      description: '`DUPLICATE_KEY`. fieldErrors에 중복 필드(code `DUPLICATE`)'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+  schemas:
+    PageMeta:
+      type: object
+      required: [page, size, totalCount, totalPages]
+      properties:
+        page: { type: integer, description: 1부터 }
+        size: { type: integer }
+        totalCount: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    Audit:
+      type: object
+      required: [regId, regDt, updId, updDt]
+      properties:
+        regId: { type: string }
+        regDt: { type: string, format: date-time, example: '2026-12-18T14:02:58+09:00' }
+        updId: { type: string }
+        updDt: { type: string, format: date-time, example: '2026-12-18T14:05:10+09:00' }
+    CodeGroup:
+      allOf:
+        - type: object
+          required: [groupCd, groupNm, useYn]
+          properties:
+            groupCd: { type: string, example: YN_CD }
+            groupNm: { type: string, example: 여부 }
+            useYn: { type: string, enum: [Y, N] }
+        - $ref: '#/components/schemas/Audit'
+    CodeGroupCreateRequest:
+      type: object
+      required: [groupCd, groupNm, useYn]
+      properties:
+        groupCd: { type: string, pattern: '^[A-Z0-9][A-Z0-9_]{0,19}$', description: 등록 후 변경 불가 }
+        groupNm: { type: string, maxLength: 50 }
+        useYn: { type: string, enum: [Y, N] }
+    CodeGroupUpdateRequest:
+      type: object
+      required: [groupNm, useYn]
+      properties:
+        groupNm: { type: string, maxLength: 50 }
+        useYn: { type: string, enum: [Y, N] }
+    Code:
+      allOf:
+        - type: object
+          required: [groupCd, codeCd, codeNm, sortOrd, useYn]
+          properties:
+            groupCd: { type: string, example: YN_CD }
+            codeCd: { type: string, example: Y }
+            codeNm: { type: string, example: 예 }
+            codeDesc: { type: string, nullable: true }
+            sortOrd: { type: integer, example: 10 }
+            useYn: { type: string, enum: [Y, N] }
+        - $ref: '#/components/schemas/Audit'
+    CodeCreateRequest:
+      type: object
+      required: [codeCd, codeNm, sortOrd, useYn]
+      properties:
+        codeCd: { type: string, pattern: '^[A-Z0-9][A-Z0-9_]{0,19}$', description: 등록 후 변경 불가 }
+        codeNm: { type: string, maxLength: 50 }
+        codeDesc: { type: string, maxLength: 1000, nullable: true }
+        sortOrd: { type: integer, minimum: 0, maximum: 999999 }
+        useYn: { type: string, enum: [Y, N] }
+    CodeUpdateRequest:
+      type: object
+      required: [codeNm, sortOrd, useYn]
+      properties:
+        codeNm: { type: string, maxLength: 50 }
+        codeDesc: { type: string, maxLength: 1000, nullable: true }
+        sortOrd: { type: integer, minimum: 0, maximum: 999999 }
+        useYn: { type: string, enum: [Y, N] }
+    ApiError:
+      type: object
+      description: 공통 오류 본문(docs/api-guide.md 4장)
+      required: [code, message, fieldErrors]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, code, message]
+            properties:
+              field: { type: string }
+              code: { type: string, enum: [REQUIRED, TOO_LONG, INVALID_FORMAT, INVALID_CODE, OUT_OF_RANGE, DUPLICATE, CONSENT_REQUIRED] }
+              message: { type: string }
