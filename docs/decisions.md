@@ -74,3 +74,43 @@
 | D-NAME-8 | 공통 채번 | 확정 | 업무별 채번 테이블 대신 `tb_cm_numbering_m`(`numbering_tp`·`sub_tp`·`base_date`·`issue_cnt`) 하나. `tb_hp_inquiry_no_seq`는 이관 후 삭제 예정(D-INQ-1 채번 방식 변경). |
 | D-NAME-9 | 감사 로그 | 확정 | `reg_id` NOT NULL(로그인 전 `ANONYMOUS`), `log_dt` 제거(`reg_dt` 사용), `result_cd` 유지(D-AUTH-11). |
 | D-NAME-10 | `schema_marker` | 확정 | 운영·공유 DB가 없는 지금 table/V1·data/V1을 수정해 없애고 로컬 DB를 1회 초기화한다. 「적용된 마이그레이션 수정 금지」의 1회성 예외, 운영 DB 생성 이후 불가. 실제 수정은 스키마 작업 때. 같은 방식으로 table/V1~V9·data/V1~V4 전체를 확정 규칙대로 재작성했다(2026-12-18, `db-migration.md`). |
+
+## 2026-12-18 API 공통 규약·업무 권한·공통코드 API
+
+기준 문서: [`api-guide.md`](api-guide.md). 의도: [`intent/common-backend-rules.md`](intent/common-backend-rules.md). 기준 구현: 공통코드 관리 API(`docs/api/office-code.openapi.yaml`).
+
+| # | 항목 | 상태 | 내용 |
+|---|---|---|---|
+| D-API-1 | 오류 응답 | 제안 | 모든 앱·모든 오류가 `{code, message, fieldErrors}`(세 필드 항상, `fieldErrors` 없으면 `[]`). 코드 목록은 `common` `ErrorCode` 한 곳. 예외는 `ApiException` 하나, 응답은 앱별 전역 핸들러. 로그인 `remainingAttempts`는 없애고 `message`에 넣었다(D-AUTH-9 동작은 같음). |
+| D-API-2 | JSON 이름·여부 값 | 확정(사용자, 2026-12-18) | 필드 이름은 DB 컬럼 camelCase, 여부는 `"Y"`/`"N"` 문자열 + 이름 끝 `Yn`. 로그인 응답 `passwordChangeRequired`·`passwordExpired` → `pwInitYn`·`pwExpiredYn`, `seq` 제거. |
+| D-API-3 | 업무 API 권한 | 확정(사용자, 2026-12-18) | 메뉴 CRUD 권한표(`tb_cm_role_menu_s`) + 모듈 권한(`tb_cm_user_module_s`, 메뉴 `sys_cd`)으로 **매 요청** 서버 검사(세션 캐시 없음). API 메서드마다 `@MenuAuth(menu, action)`·`@LoginOnly`·`@PublicApi` 중 하나 필수, 없으면 403 + 빌드 테스트 실패. 화면용 `GET /api/auth/menus`. D-AUTH-12의 `ROLE_`/`MODULE_` 권한은 참고용으로 남는다. 데이터 범위(부서 등)는 미확정. |
+| D-API-4 | 목록 | 제안 | 독립 목록 `PageResponse {items, page, size, totalCount, totalPages}`, page 1부터, size 기본 20·최대 100, `sort=필드,asc|desc` 한 개(허용 목록) + 기본 정렬. 마스터 종속 상세·선택 상자는 `ListResponse {items}`. 최상위 배열 금지. 검색어 LIKE는 `%`·`_`를 글자로 찾는다. |
+| D-API-5 | URL·메서드 | 제안 | `/api/{복수 kebab 자원}/{업무키}`. 등록 POST 201, 수정 PUT(편집 필드 전부), DELETE·PATCH 미사용(사용 중지 = `useYn` 수정). 상태 전이 행위 URL은 해당 슬라이스에서 정한다(미확정). |
+| D-API-6 | 일시 JSON | 제안 | 응답 `yyyy-MM-ddTHH:mm:ss+09:00`, 요청은 오프셋 포함 ISO만. 일자 `yyyy-MM-dd`. |
+| D-API-7 | JVM timezone | 확정(수정) | UTC JVM(리눅스 컨테이너 등)에서 `hibernate.jdbc.time_zone: Asia/Seoul` 때문에 JPA로 저장한 일시가 +9시간 어긋나는 문제를 확인했다(메인 PC는 JVM이 KST라 드러나지 않음). `common` `KstTimeZoneEnvironmentPostProcessor`가 앱 시작(테스트 포함) 때 JVM 기본 timezone을 Asia/Seoul로 고정한다(db-naming-rules §2.7 b). 기존 DB 값 보정은 운영 DB가 없어 필요 없다. |
+| D-API-8 | 계층 | 제안 | 엔티티·리포지토리·서비스는 테이블 접두 모듈(`cm`→common, `gw`→groupware, `erp`→erp), 컨트롤러·DTO는 앱. `BaseEntity`(seq·use_yn·reg_*·upd_*)를 JPA Auditing으로 채운다. 이관 대상: `auth.CmUser`, `HpInquiry`(D-INQ-10). |
+| D-API-9 | 감사 로그 | 제안 | 업무 데이터 등록·수정은 같은 트랜잭션에서 `CREATE`/`UPDATE` 기록. `target_tp` = 테이블명(`tb_` 제외) 대문자(`CM_CODE_M`), `target_key` = 업무 키(복합 `:`), `changed_cols` = 바뀐 컬럼 이름, `menu_cd` = 요청의 `@MenuAuth`. 로그인 계열 `target_tp`도 `USER` → `CM_USER_M`. |
+| D-API-10 | 공통코드 시드 | 제안 | data/V5: `YN_CD`(Y/N), `SYS_CD`(CM/GW/ERP/HP), `NUMBERING_TP`(INQ만 — EMP·ASSET·QUOTE는 해당 슬라이스에서). data/V6: 메뉴 `CM_CODE`(/cm/codes) + `ADMIN` 조회·등록·수정 + 시드 `admin`에 CM 모듈. |
+| D-API-11 | 동시 수정 | 미확정 | 낙관적 잠금(버전·upd_dt 비교)은 하지 않았다. 필요해지면 규칙으로 추가한다. |
+
+## 2026-12-18 ERP 추가 요구사항 (고객 추가 요청 12건과 답변)
+
+근거: GoldTree 지시·답변(2026-12-18), 요구사항 정의서 v1.0 `docs/requirements.md` REQ-ERP-011·012·017·020~022·057~064·073. 데이터 반영: `backup/data-model.md`(보관, 업무 규칙은 요구사항 정의서 부록 B) §6 머리 블록, §6.14, §6.15.
+
+| # | 항목 | 상태 | 내용 |
+|---|---|---|---|
+| D-ERP-1 | 사업 이름 | 확정 | 사업명 대신 **브랜드**를 입력·표기한다. 목록(코드) 관리인지 자유 입력인지는 미확정. |
+| D-ERP-2 | 사업 기간 | 확정 | **킥오프 일자**(필수)와 **마감일자**(나중에 입력, 언제든 수정). 마감일자 수정 권한·이력은 미확정. |
+| D-ERP-3 | 프로젝트 기간 검사 | 보류 | 프로젝트 기간을 사업 기간 안으로 묶는 검사를 보류한다. 재개 여부·기준은 미확정. |
+| D-ERP-4 | 프로젝트 분류 | 확정 | 2단계: 국내(VMD·건축) / 해외(VMD·전시). 일반/건축 기준 기능은 **일반 = 국내-VMD·해외-VMD·해외-전시, 건축 = 국내-건축**으로 대응한다. 번호의 분류 2자리 배분·코드 값은 설계 때 확정(미확정). |
+| D-ERP-5 | 목록 | 확정 | 사업 목록 검색: 킥오프 기간·거래처·브랜드·진행 상태·검색어("진행 상태" 대상·검색어 필드는 미확정). 프로젝트 목록에 매출·예상 이익 열을 두지 않는다. |
+| D-ERP-6 | 라인 작성 권한 | 확정 | 담당자는 매입 라인만, 매출 라인은 팀장급 이상. 서버에서 검사한다. |
+| D-ERP-7 | 전표번호 | 확정 | 관리팀만 입력·수정한다. 서버에서 검사한다. |
+| D-ERP-8 | 부가세 총합 표시 | 확정 | 견적 화면에서 매출·매입 부가세 총합을 표시하지 않는다(원문 "삡니다"를 "뺍니다"로 읽음). 라인별 부가세 칸 유지는 미확정. |
+| D-ERP-9 | 마진·PDF | 확정(방향) | 최종 확정 견적에 마진을 적용하고 PDF로 생성·출력한다. "최종 확정" 시점·입력 방식·입력자는 미확정. |
+| D-ERP-10 | 프로젝트 엑셀 업로드 | 확정(기능) | 사전 협의 양식으로 프로젝트 견적 라인을 일괄 반영. 양식·교체/추가 방식은 미확정. |
+| D-ERP-11 | 통합 견적 | 확정(방식) | 같은 고객사의 **검수완료 견적을 묶어 새 견적**을 만든다(월 단위 견적 대비). 새 견적도 검수·마진·PDF를 거친다. 프로젝트 : 견적 1 : 1은 유지. 번호·중복 통합·검수 단계는 미확정. |
+| D-ERP-12 | 사업일자 집계 | 확정 | 기준일 = 마감일자가 있으면 마감일자, 없으면 킥오프 일자. 금액은 마감일자 기간에 전액, **마감일자 없는 사업은 금액 집계에서 제외**. 기존 "기간 겹침" 규칙(Q-39)을 대신한다. |
+
+### 범위 밖(이번에 하지 않음)
+- 기획서 원본 수정, WBS·견적의 공수·금액 재산정(사용자 확인 대기)

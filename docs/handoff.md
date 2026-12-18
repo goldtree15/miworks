@@ -1,5 +1,17 @@
 # handoff
 
+## 2026-12-18 API 공통 규약·메뉴 권한 검사·공통코드 관리 API (Claude, 브랜치 `claude/project-thread-8d7qbq`)
+
+- 규칙 문서: `docs/api-guide.md`(화면-백엔드 연계 표준 + 백엔드 CRUD 규칙, 확정 v1.0), 결정 `docs/decisions.md` D-API-1~11, 계약 `docs/api/office-code.openapi.yaml`(신규)·`office-auth.openapi.yaml` 0.2.0.
+- 사용자 결정: JSON 여부 값 `"Y"`/`"N"`(이름 끝 `Yn`), 업무 권한은 메뉴 CRUD 권한표 + 모듈 권한으로 매 요청 검사.
+- 코드: `common` `api`(ErrorCode·ApiError·ApiException·PageQuery·PageResponse·ListResponse·Likes), `audit`(AuditLogger 이동, AuditContext), `code`(공통코드 엔티티·서비스), `BaseEntity` 기본 컬럼화, JVM timezone 고정. `office-app` `web`(전역 예외 핸들러, +09:00 Jackson, 감사 컨텍스트), `permission`(@MenuAuth·@LoginOnly·@PublicApi, 인터셉터, `/api/auth/menus`), `code`(컨트롤러·DTO). homepage-app도 공통 `ApiError` 사용.
+- 시드: data/V5(YN_CD·SYS_CD·NUMBERING_TP), data/V6(CM_CODE 메뉴·ADMIN 권한·admin CM 모듈). 새 버전 추가라 로컬 DB 초기화는 필요 없다.
+- 검증: `./gradlew test` office-app 26건(공통코드 11, 권한 선언 1 포함)·homepage-app 11건 통과.
+- Cursor 할 일: `docs/api-guide.md` 1부(2~10장) 기준으로 공통 fetch 래퍼(CSRF·401·CSRF_INVALID 재시도), 로그인 응답 필드 변경(`pwInitYn`·`pwExpiredYn`), `/api/auth/menus` 메뉴·버튼, 공통코드 관리 화면.
+- 샘플(의도 `docs/intent/crud-skeleton-and-api-client.md`): 백엔드 복사용 뼈대 `templates/backend-crud/`(ERP 항목 예시로 복사해 컴파일·테스트 4건 통과 확인 후 폐기), office-web 공통 클라이언트 `src/api/client.js`·`session.js`·`codes.js`, 개발 전용 `/dev/api-check`(운영 빌드 제외 확인). 클라우드에서 office-app(local)+vite+Playwright로 로그인→비밀번호 변경→메뉴→목록·등록·409·400·CSRF 재시도 연계 확인.
+- 로컬 연계 확인 메모: data/V4가 시드 사용자 비밀번호를 정해 둬서 `MIWORKS_AUTH_DEV_INIT_PASSWORD`는 자리표시 값일 때만 쓰인다.
+- 후속: `CmUser`를 common으로 이관, 데이터 범위(부서·권한 범위), MENU_TP·AUDIT_TP, 견적(사용자 확인 후).
+
 ## 2026-12-18 DB 명명규칙 확정 · 초기 SQL 재작성 · KST 전환 (Claude, 브랜치 `claude/db-naming-rules`, 로컬 커밋만)
 
 - 명명규칙 확정: 공동작업자용 가이드 `docs/db-naming-guide.md`(PR #23, develop 머지). 결정 요약은 `docs/decisions.md` D-NAME-1~10.
