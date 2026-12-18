@@ -21,22 +21,21 @@ VALUES
     ('PROJECT_CLS1_TP', 'DOM',       '국내',      NULL, 10, 'Y', 'admin', 'admin'),
     ('PROJECT_CLS1_TP', 'OVS',       '해외',      NULL, 20, 'Y', 'admin', 'admin'),
 
-    ('PROJECT_CLS2_TP', 'DOM_VMD',   '국내-VMD',  '1단계 DOM. 일반', 10, 'Y', 'admin', 'admin'),
-    ('PROJECT_CLS2_TP', 'DOM_ARCH',  '국내-건축', '1단계 DOM. 건축', 20, 'Y', 'admin', 'admin'),
-    ('PROJECT_CLS2_TP', 'OVS_VMD',   '해외-VMD',  '1단계 OVS. 일반', 30, 'Y', 'admin', 'admin'),
-    ('PROJECT_CLS2_TP', 'OVS_EXHIB', '해외-전시', '1단계 OVS. 일반', 40, 'Y', 'admin', 'admin'),
+    ('PROJECT_CLS2_TP', 'VMD',       'VMD',  '1단계 DOM·OVS 모두. 일반', 10, 'Y', 'admin', 'admin'),
+    ('PROJECT_CLS2_TP', 'ARCH',      '건축', '1단계 DOM만. 건축', 20, 'Y', 'admin', 'admin'),
+    ('PROJECT_CLS2_TP', 'EXHIB',     '전시', '1단계 OVS만. 일반', 30, 'Y', 'admin', 'admin'),
 
-    ('QUOTE_TP',        'PROJECT',   '프로젝트 견적', '프로젝트 1 : 견적 1', 10, 'Y', 'admin', 'admin'),
-    ('QUOTE_TP',        'MERGE',     '통합 견적',     '같은 고객사의 검수완료 견적을 묶은 새 견적', 20, 'Y', 'admin', 'admin'),
+    ('QUOTE_TP',        'PROJECT',   '프로젝트 견적', '프로젝트 등록 때 함께 생성. 사용 중인 견적은 프로젝트당 하나', 10, 'Y', 'admin', 'admin'),
+    ('QUOTE_TP',        'MERGE',     '통합 견적',     '같은 고객사의 담당완료 이후 견적 2건 이상을 묶은 새 견적', 20, 'Y', 'admin', 'admin'),
 
-    ('QUOTE_STS',       'WRITING',   '작성중',   '담당자가 매입 라인 작성', 10, 'Y', 'admin', 'admin'),
-    ('QUOTE_STS',       'CHG_DONE',  '담당완료', '팀장이 라인 추가·수정·삭제, 매출 라인', 20, 'Y', 'admin', 'admin'),
+    ('QUOTE_STS',       'WRITING',   '작성중',   '담당자가 매입 라인 작성. 팀장은 매출 라인 작성 가능', 10, 'Y', 'admin', 'admin'),
+    ('QUOTE_STS',       'CHG_DONE',  '담당완료', '팀장 확인 요청. 팀장이 라인 추가·수정·삭제, 매출 라인', 20, 'Y', 'admin', 'admin'),
     ('QUOTE_STS',       'LDR_DONE',  '팀장완료', '관리팀 검수 대기', 30, 'Y', 'admin', 'admin'),
-    ('QUOTE_STS',       'SUPPL',     '보완요청', '관리팀 요청(사유 필수), 팀장이 마무리', 40, 'Y', 'admin', 'admin'),
+    ('QUOTE_STS',       'SUPPL_REQ', '보완요청', '관리팀 요청(사유 필수), 팀장이 마무리', 40, 'Y', 'admin', 'admin'),
     ('QUOTE_STS',       'INSPECTED', '검수완료', '수정 불가', 50, 'Y', 'admin', 'admin'),
 
     ('SUPPL_TP',        'SUPPL',     '보완',       NULL, 10, 'Y', 'admin', 'admin'),
     ('SUPPL_TP',        'RECLASS',   '분류 재작성', '프로젝트 분류를 팀장이 다시 작성', 20, 'Y', 'admin', 'admin'),
 
     ('LINE_TP',         'PURCHASE',  '매입', '담당자·팀장 작성', 10, 'Y', 'admin', 'admin'),
-    ('LINE_TP',         'SALES',     '매출', '팀장급 이상만 작성', 20, 'Y', 'admin', 'admin');
+    ('LINE_TP',         'SALES',     '매출', '팀장급 이상만 작성. 정직원(EMP)만인 사용자에게는 보이지 않음', 20, 'Y', 'admin', 'admin');
