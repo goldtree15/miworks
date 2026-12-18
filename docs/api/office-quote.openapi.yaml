@@ -1,0 +1,599 @@
+openapi: 3.0.3
+info:
+  title: 엠아이웍스 사내 API — 견적 (초안)
+  version: 0.2.0-draft
+  description: |
+    **초안(화면 담당과 맞출 계약).** 구현(엔티티·서비스·컨트롤러)은 아직 없다. 의도: docs/intent/quote-design-contract.md (WBS P1-02).
+    테이블: table/V10__erp_quote.sql (tb_erp_quote_m · tb_erp_quote_line_d · tb_erp_quote_h · tb_erp_quote_margin_h · tb_erp_quote_merge_s),
+    공통코드: data/V7__erp_quote_code.sql. 공통 규칙(URL·JSON·오류·목록·일시·CSRF·권한): docs/api-guide.md.
+    설계 결정: docs/decisions.md 2026-12-19 견적 설계(D-ERP-13~22).
+
+    - 서버: office-app(로컬 8080). 상태 변경 요청(POST·PUT)은 `X-XSRF-TOKEN` 헤더 필요.
+    - 권한: 메뉴 `ERP_QUOTE`(예정, 메뉴·역할 시드는 구현 때 data/ 새 버전) + ERP 모듈 권한. 조회 = READ, 등록 = CREATE, 수정·상태 변경 = UPDATE.
+      그 위에 **단계별 권한**(담당자·팀장·관리팀)을 서버가 상태와 역할로 다시 검사한다(아래 표, P1-15에서 구현).
+    - 사람 판단(서버):
+      - 팀장 = 프로젝트가 속한 사업의 팀장(`tb_erp_business_m.leader_id`). 사업을 등록한 사람이 팀장이 된다(역할 `LEADER` 필요).
+      - 담당자 = 프로젝트 담당자(`tb_erp_project_m.charge_id`). 팀장이 프로젝트를 등록할 때 지정한다(정직원).
+      - 관리팀 = 역할 `MGMT`.
+      - **매출을 볼 수 있는 사람** = 역할 `LEADER`·`MGMT`·`MGR`·`ADMIN` 중 하나가 있는 사용자. 그 밖의 사용자(일반사원 등급)에게는
+        매출 라인과 매출 합계를 응답에서 뺀다(메뉴 숨김이 아니라 서버가 뺀다, 결정 D-ERP-17).
+    - 프로젝트 견적은 **프로젝트 등록 때 함께 만든다**(프로젝트 API P1-14, 이 문서 범위 밖). 팀장은 그때 매출 라인을 넣을 수 있다.
+      이 문서의 `POST /api/quotes`는 통합 견적 전용이다.
+    - 삭제 API는 없다. 라인 삭제는 `PUT`의 `useYn = "N"`. 견적을 사용 중지(`useYn = "N"`)하면 그 프로젝트에 새 견적을 만들 수 있다(프로젝트 API).
+    - 등록·수정·상태 변경은 감사 로그(tb_cm_audit_h, target_tp `ERP_QUOTE_M`/`ERP_QUOTE_LINE_D`/`ERP_QUOTE_MERGE_S`)를 남긴다.
+      상태 변경은 tb_erp_quote_h에, 마진 변경은 tb_erp_quote_margin_h에도 남긴다.
+
+    ### 견적 상태(QUOTE_STS)와 단계별 권한 (요구사항 부록 B.3, 결정 반영)
+
+    | 상태 | 담당자 | 팀장 | 관리팀 |
+    |---|---|---|---|
+    | `WRITING` 작성중 | 매입 라인 등록·수정(관리담당 전용 항목 제외), 담당완료 | 매출 라인 등록·수정 | 조회 |
+    | `CHG_DONE` 담당완료(팀장 확인 요청) | 조회 | 라인 등록·수정(매출 포함), 마진, 팀장완료 | 조회 |
+    | `LDR_DONE` 팀장완료 | 조회 | 조회 | 검수완료 또는 보완요청 |
+    | `SUPPL_REQ` 보완요청 | 조회 | 라인 등록·수정, 마진, 분류 재작성(유형 RECLASS), 팀장완료 | 조회 |
+    | `INSPECTED` 검수완료 | 조회 | 조회 | 조회(수정 불가) |
+
+    - 담당자가 일반사원 등급이면 위 "조회"에서도 매출 라인은 보이지 않는다.
+    - 분류 재작성(RECLASS)은 프로젝트 분류를 바꾸는 일이라 프로젝트 API(P1-14)의 수정으로 한다. 견적 API에는 없다.
+    - 전표번호(`slipNo`)는 관리팀만 바꾼다. 다른 역할이 보낸 `slipNo`가 저장 값과 다르면 거부한다. 관리팀이 입력하는 상태 범위는 미확정.
+    - 화면에 매입·매출 부가세 총합은 표시하지 않는다(REQ-ERP-064). 그래서 응답에도 부가세 합계를 넣지 않는다. 라인별 `vatAmt`는 있다(표시 여부 미확정).
+
+    ### 이 초안이 api-guide에 함께 제안하는 것
+    - 상태 전이 URL `POST /api/{자원}/{키}/{행위}`(행위는 동사 kebab-case) 확정 — api-guide 2장.
+    - 오류 코드 **409 `INVALID_STATE`**(지금 상태에서 할 수 없는 요청) — `ErrorCode`와 api-guide 4장.
+
+    ### 미확정(이 초안에서 정하지 않음)
+    - 마진: 적용 시점("최종 확정"이 팀장완료인지 검수완료인지), 원 단위 절삭 여부·단위, 라인 표시, 마진 금액 직접 수정 허용 여부.
+    - 통합 견적: 번호, 시작 상태(초안은 `WRITING`), 한 원 견적의 중복 통합, 검수 단계, 통합 견적 라인 수정 가능 여부.
+    - `_h`·`_s` 테이블의 하위 자원 이름 규칙(`quote-histories`·`quote-margin-histories`·`quote-merges`) — 화면 담당과 정해 api-guide 2장에 예시로 추가.
+    - 견적번호 형식(REQ-ERP-017), 검색 조건·정렬 허용 목록의 최종안(화면 담당과 맞춤).
+    - 세부목록 엑셀(P1-16), 프로젝트 엑셀(P1-20), PDF(P1-17), 거래처·사업·프로젝트 API(P1-12·P1-14)는 이 문서 범위 밖.
+servers:
+  - url: http://localhost:8080
+    description: 로컬 office-app
+paths:
+  /api/quotes:
+    get:
+      operationId: searchQuotes
+      summary: 견적 목록(페이징)
+      parameters:
+        - { name: keyword, in: query, schema: { type: string, maxLength: 50 }, description: '견적번호·프로젝트명·브랜드 부분 일치(대상 필드 미확정)' }
+        - { name: quoteSts, in: query, schema: { type: string, maxLength: 20 }, description: 'QUOTE_STS 값. 없으면 전체' }
+        - { name: quoteTp, in: query, schema: { type: string, maxLength: 20 }, description: 'QUOTE_TP 값(PROJECT·MERGE). 없으면 전체' }
+        - { name: customerCd, in: query, schema: { type: string, maxLength: 20 }, description: '고객사(프로젝트 견적은 사업의 대상회사)' }
+        - { $ref: '#/components/parameters/UseYn' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+        - name: sort
+          in: query
+          description: '`필드,asc|desc`. 허용 필드(초안): quoteNo, quoteSts, planEndDate, updDt. 기본 quoteNo,desc'
+          schema: { type: string, example: 'quoteNo,desc' }
+      responses:
+        '200':
+          description: 목록
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/Quote' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createMergeQuote
+      summary: 통합 견적 등록
+      description: |
+        - 프로젝트 견적은 여기서 만들지 않는다(프로젝트 등록 때 함께 생성, P1-14).
+        - 견적번호는 서버가 발급한다(공통 채번, 형식 미확정). `quoteTp = MERGE`, 고객사는 원 견적의 고객사. 이력 1행(prevQuoteSts null)을 남긴다.
+        - `originQuoteNos` 2건 이상. 모두 프로젝트 견적, 상태가 담당완료(`CHG_DONE`) 이후(`CHG_DONE`·`LDR_DONE`·`SUPPL_REQ`·`INSPECTED`),
+          사용 중, 같은 고객사여야 한다(아니면 400 `VALIDATION_FAILED`, field `originQuoteNos`).
+        - 원 견적 라인을 복사해 새 견적을 만든다. 시작 상태는 초안 `WRITING`(미확정). 팀장 이상.
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MergeQuoteCreateRequest' }
+      responses:
+        '201':
+          description: 등록됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/quotes/{quoteNo}:
+    parameters: [ { $ref: '#/components/parameters/QuoteNo' } ]
+    get:
+      operationId: getQuote
+      summary: 견적 단건(헤더 + 합계)
+      responses:
+        '200':
+          description: 견적
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateQuote
+      summary: 견적 헤더 수정(마진·사용 여부)
+      description: |
+        - `marginRt`·`marginAmt`: 견적 전체에 한 번 붙는 마진율(%)과 마진 금액. 매출 라인과 따로 저장한다(매출 라인을 바꾸지 않음).
+          `marginAmt`를 null로 보내고 `marginRt`가 있으면 서버가 `purchaseAmt × marginRt / 100`으로 채운다. 원 단위 절삭은 **미확정**.
+        - 둘 중 하나라도 바뀌면 마진 이력(`quote-margin-histories`)에 바뀐 뒤 값을 한 행 남긴다.
+        - 마진은 팀장이 `CHG_DONE`·`SUPPL_REQ`에서 바꾼다(그 밖은 409 `INVALID_STATE`). "최종 확정" 시점은 미확정.
+        - `useYn = "N"`(사용 중지)은 팀장 이상. `INSPECTED` 견적은 수정할 수 없다(409 `INVALID_STATE`).
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteUpdateRequest' }
+      responses:
+        '200':
+          description: 수정됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
+  /api/quotes/{quoteNo}/complete-charge:
+    parameters: [ { $ref: '#/components/parameters/QuoteNo' } ]
+    post:
+      operationId: completeCharge
+      summary: 담당완료 (WRITING → CHG_DONE, 프로젝트 담당자)
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody: { $ref: '#/components/requestBodies/StatusAction' }
+      responses:
+        '200':
+          description: 상태가 바뀐 견적
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
+  /api/quotes/{quoteNo}/complete-leader:
+    parameters: [ { $ref: '#/components/parameters/QuoteNo' } ]
+    post:
+      operationId: completeLeader
+      summary: 팀장완료 (CHG_DONE·SUPPL_REQ → LDR_DONE, 사업 팀장)
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody: { $ref: '#/components/requestBodies/StatusAction' }
+      responses:
+        '200':
+          description: 상태가 바뀐 견적
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
+  /api/quotes/{quoteNo}/inspect:
+    parameters: [ { $ref: '#/components/parameters/QuoteNo' } ]
+    post:
+      operationId: inspectQuote
+      summary: 검수완료 (LDR_DONE → INSPECTED, 관리팀). 이후 수정 불가
+      description: 프로젝트 견적이면 이때 프로젝트 분류(1단계·2단계)를 세금신고 분류(`taxCls1Tp`·`taxCls2Tp`)로 복사한다. 관리팀은 바꿀 수 없다.
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody: { $ref: '#/components/requestBodies/StatusAction' }
+      responses:
+        '200':
+          description: 상태가 바뀐 견적
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
+  /api/quotes/{quoteNo}/request-supplement:
+    parameters: [ { $ref: '#/components/parameters/QuoteNo' } ]
+    post:
+      operationId: requestSupplement
+      summary: 보완요청 (LDR_DONE → SUPPL_REQ, 관리팀). 유형·사유 필수
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplementRequest' }
+      responses:
+        '200':
+          description: 상태가 바뀐 견적
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
+  /api/quotes/{quoteNo}/quote-lines:
+    parameters: [ { $ref: '#/components/parameters/QuoteNo' } ]
+    get:
+      operationId: listQuoteLines
+      summary: 견적 라인 전체(매입·매출)
+      description: 정렬 순서(sortOrd) → 등록 순서. 페이징 없음. 매출을 볼 수 없는 사용자에게는 `SALES` 라인을 빼고 준다(`lineTp=SALES`면 빈 목록).
+      parameters:
+        - { name: lineTp, in: query, schema: { type: string, enum: [PURCHASE, SALES] }, description: '없으면 전체' }
+        - { $ref: '#/components/parameters/UseYn' }
+      responses:
+        '200':
+          description: 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/QuoteLine' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createQuoteLine
+      summary: 견적 라인 등록
+      description: |
+        - 담당자는 `WRITING`에서 `PURCHASE`만. 팀장은 `WRITING`에서 `SALES`, `CHG_DONE`·`SUPPL_REQ`에서 둘 다(REQ-ERP-062).
+          역할이 맞지 않으면 403 `ACCESS_DENIED`, 상태가 맞지 않으면 409 `INVALID_STATE`.
+        - 수량·단가가 있고 `supplyAmt`가 없으면 서버가 수량 × 단가로 채운다(공급가액 수정 허용은 미확정 Q-18).
+        - `vatAmt`는 필수(기본값 없음). 부가세 구분·자동 계산, 음수(할인·차감) 허용은 미확정.
+        - `itemCd`는 항목 테이블(P1-13)이 생기면 존재·구분(매입/매출)·적용유형(일반/건축/공통)을 검사한다.
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteLineCreateRequest' }
+      responses:
+        '201':
+          description: 등록됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuoteLine' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
+  /api/quotes/{quoteNo}/quote-lines/{seq}:
+    parameters:
+      - { $ref: '#/components/parameters/QuoteNo' }
+      - { name: seq, in: path, required: true, schema: { type: integer, format: int64 }, description: '라인에는 업무 키가 없어 seq를 쓴다(api-guide 2장)' }
+    get:
+      operationId: getQuoteLine
+      summary: 견적 라인 단건
+      responses:
+        '200':
+          description: 라인
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuoteLine' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateQuoteLine
+      summary: 견적 라인 수정(삭제 = useYn N)
+      description: '`lineTp`는 바꿀 수 없다. `slipNo`는 관리팀만 바꾼다. 매출을 볼 수 없는 사용자에게 `SALES` 라인은 404 `NOT_FOUND`.'
+      parameters: [ { $ref: '#/components/parameters/XsrfHeader' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteLineUpdateRequest' }
+      responses:
+        '200':
+          description: 수정됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuoteLine' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidState' }
+  /api/quotes/{quoteNo}/quote-histories:
+    parameters: [ { $ref: '#/components/parameters/QuoteNo' } ]
+    get:
+      operationId: listQuoteHistories
+      summary: 견적 상태 이력(오래된 순)
+      responses:
+        '200':
+          description: 이력
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/QuoteHistory' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/quotes/{quoteNo}/quote-margin-histories:
+    parameters: [ { $ref: '#/components/parameters/QuoteNo' } ]
+    get:
+      operationId: listQuoteMarginHistories
+      summary: 견적 마진 변경 이력(오래된 순)
+      description: 매출을 볼 수 없는 사용자에게는 403 `ACCESS_DENIED`(마진은 매출 정보).
+      responses:
+        '200':
+          description: 이력
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/QuoteMarginHistory' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/quotes/{quoteNo}/quote-merges:
+    parameters: [ { $ref: '#/components/parameters/QuoteNo' } ]
+    get:
+      operationId: listQuoteMerges
+      summary: 통합 견적의 원 견적 목록
+      description: 통합 견적(MERGE)이 아니면 빈 목록.
+      responses:
+        '200':
+          description: 원 견적
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/QuoteMerge' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    XsrfHeader:
+      name: X-XSRF-TOKEN
+      in: header
+      required: true
+      description: '`XSRF-TOKEN` 쿠키 값'
+      schema: { type: string }
+    QuoteNo:
+      name: quoteNo
+      in: path
+      required: true
+      schema: { type: string, maxLength: 20 }
+      description: 견적번호(형식 미확정)
+    UseYn:
+      name: useYn
+      in: query
+      description: Y 또는 N. 없으면 전체
+      schema: { type: string, enum: [Y, N] }
+    Page:
+      name: page
+      in: query
+      description: 1부터. 기본 1
+      schema: { type: integer, minimum: 1, default: 1 }
+    Size:
+      name: size
+      in: query
+      description: 기본 20, 최대 100
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  requestBodies:
+    StatusAction:
+      required: false
+      description: 사유(선택)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              actionDesc: { type: string, maxLength: 1000, nullable: true }
+  responses:
+    BadRequest:
+      description: '`VALIDATION_FAILED`(fieldErrors 확인) 또는 `INVALID_REQUEST`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Unauthenticated:
+      description: '`UNAUTHENTICATED`(로그인 안 됨·세션 만료)'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Forbidden:
+      description: '`ACCESS_DENIED`(메뉴 권한 또는 단계별 권한 없음) | `CSRF_INVALID` | `PASSWORD_CHANGE_REQUIRED`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFound:
+      description: '`NOT_FOUND`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    InvalidState:
+      description: '`INVALID_STATE`: 지금 견적 상태에서 할 수 없는 요청(예 검수완료 견적 수정, 작성중이 아닌데 담당완료). api-guide 4장에 함께 추가'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+  schemas:
+    PageMeta:
+      type: object
+      required: [page, size, totalCount, totalPages]
+      properties:
+        page: { type: integer, description: 1부터 }
+        size: { type: integer }
+        totalCount: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    Audit:
+      type: object
+      required: [regId, regDt, updId, updDt]
+      properties:
+        regId: { type: string }
+        regDt: { type: string, format: date-time, example: '2026-12-19T14:02:58+09:00' }
+        updId: { type: string }
+        updDt: { type: string, format: date-time, example: '2026-12-19T14:05:10+09:00' }
+    Quote:
+      allOf:
+        - type: object
+          required: [quoteNo, quoteTp, quoteSts, purchaseAmt, salesAmt, useYn]
+          properties:
+            quoteNo: { type: string }
+            quoteTp: { type: string, enum: [PROJECT, MERGE], description: QUOTE_TP }
+            quoteSts: { type: string, enum: [WRITING, CHG_DONE, LDR_DONE, SUPPL_REQ, INSPECTED], description: QUOTE_STS }
+            projectNo: { type: string, nullable: true, description: '프로젝트 견적만' }
+            projectNm: { type: string, nullable: true, description: '프로젝트 견적만(조인)' }
+            projectCls1Tp: { type: string, nullable: true, description: 'PROJECT_CLS1_TP(조인). 프로젝트 견적만' }
+            projectCls2Tp: { type: string, nullable: true, description: 'PROJECT_CLS2_TP(조인). 프로젝트 견적만' }
+            planEndDate: { type: string, format: date, nullable: true, description: '프로젝트 종료 예정일(조인). 검수 기한 기준' }
+            businessNo: { type: string, nullable: true, description: '조인. 프로젝트 견적만' }
+            brandNm: { type: string, nullable: true, description: '조인. 프로젝트 견적만' }
+            customerCd: { type: string, description: '통합 견적은 저장 값, 프로젝트 견적은 사업의 대상회사' }
+            customerNm: { type: string, description: 조인 }
+            chargeId: { type: string, nullable: true, description: '프로젝트 담당자(조인)' }
+            leaderId: { type: string, nullable: true, description: '사업 팀장(조인, 사업 등록자)' }
+            purchaseAmt: { type: number, description: '매입 라인 공급가액 합계(사용 중 라인) = 원가' }
+            salesAmt: { type: number, nullable: true, description: '매출 라인 공급가액 합계(사용 중 라인). 매출을 볼 수 없는 사용자에게는 null' }
+            marginRt: { type: number, nullable: true, description: '마진율(%). 미적용이면 null. 매출을 볼 수 없는 사용자에게는 null' }
+            marginAmt: { type: number, nullable: true, description: '마진 금액(매출 라인과 별도). 미적용이면 null. 매출을 볼 수 없는 사용자에게는 null. 원 단위 절삭 미확정' }
+            taxCls1Tp: { type: string, nullable: true, description: '세금신고 분류 1단계(PROJECT_CLS1_TP). 검수완료 때 채워진다' }
+            taxCls2Tp: { type: string, nullable: true, description: '세금신고 분류 2단계(PROJECT_CLS2_TP). 검수완료 때 채워진다' }
+            inspectDt: { type: string, format: date-time, nullable: true, description: '검수완료 일시(상태 이력에서 구함). 검수 기한 표시용(REQ-ERP-019). 임박 기준 일수는 미확정이라 화면에서 정한다' }
+            useYn: { type: string, enum: [Y, N] }
+        - $ref: '#/components/schemas/Audit'
+    MergeQuoteCreateRequest:
+      type: object
+      required: [originQuoteNos]
+      properties:
+        originQuoteNos:
+          type: array
+          minItems: 2
+          items: { type: string, maxLength: 20 }
+          description: '원 견적번호 2건 이상(담당완료 이후 상태, 같은 고객사)'
+    QuoteUpdateRequest:
+      type: object
+      description: 'PUT이라 편집 가능한 필드를 모두 보낸다(api-guide 2장). null은 "값 없음"으로 저장한다'
+      required: [marginRt, marginAmt, useYn]
+      properties:
+        marginRt: { type: number, minimum: 0, nullable: true, description: '마진율(%, 0~100 기준, 100 초과 허용). 없으면 null' }
+        marginAmt: { type: number, minimum: 0, nullable: true, description: '마진 금액. null이고 marginRt가 있으면 서버가 계산' }
+        useYn: { type: string, enum: [Y, N] }
+    SupplementRequest:
+      type: object
+      required: [supplTp, actionDesc]
+      properties:
+        supplTp: { type: string, enum: [SUPPL, RECLASS], description: 'SUPPL_TP: 보완, 분류 재작성' }
+        actionDesc: { type: string, maxLength: 1000, description: 사유(필수) }
+    QuoteLine:
+      allOf:
+        - type: object
+          required: [seq, quoteNo, lineTp, itemCd, supplyAmt, vatAmt, sortOrd, useYn]
+          properties:
+            seq: { type: integer, format: int64, description: '라인 식별자(업무 키 없음)' }
+            quoteNo: { type: string }
+            lineTp: { type: string, enum: [PURCHASE, SALES], description: LINE_TP }
+            itemCd: { type: string }
+            lineDesc: { type: string, nullable: true, description: 세부 내용 }
+            specNm: { type: string, nullable: true, description: 규격 }
+            lineQty: { type: number, nullable: true, description: 수량 }
+            unitAmt: { type: number, nullable: true, description: 단가 }
+            supplyAmt: { type: number, description: 공급가액 }
+            vatAmt: { type: number, description: 부가세 }
+            customerCd: { type: string, nullable: true, description: '매입처/매출처' }
+            customerNm: { type: string, nullable: true, description: 조인 }
+            slipNo: { type: string, nullable: true, description: '전표번호(관리팀만 수정)' }
+            sortOrd: { type: integer }
+            useYn: { type: string, enum: [Y, N] }
+        - $ref: '#/components/schemas/Audit'
+    QuoteLineCreateRequest:
+      type: object
+      required: [lineTp, itemCd, vatAmt, sortOrd]
+      properties:
+        lineTp: { type: string, enum: [PURCHASE, SALES], description: '등록 후 변경 불가' }
+        itemCd: { type: string, maxLength: 20 }
+        lineDesc: { type: string, maxLength: 1000, nullable: true }
+        specNm: { type: string, maxLength: 200, nullable: true }
+        lineQty: { type: number, minimum: 0, nullable: true }
+        unitAmt: { type: number, nullable: true }
+        supplyAmt: { type: number, nullable: true, description: '없으면 수량 × 단가. 둘 다 없으면 400' }
+        vatAmt: { type: number, description: '필수(기본값 없음). 부가세 구분·자동 계산은 미확정' }
+        customerCd: { type: string, maxLength: 20, nullable: true }
+        slipNo: { type: string, maxLength: 20, nullable: true, description: '관리팀만' }
+        sortOrd: { type: integer, minimum: 0, maximum: 999999 }
+    QuoteLineUpdateRequest:
+      type: object
+      required: [itemCd, supplyAmt, vatAmt, sortOrd, useYn]
+      properties:
+        itemCd: { type: string, maxLength: 20 }
+        lineDesc: { type: string, maxLength: 1000, nullable: true }
+        specNm: { type: string, maxLength: 200, nullable: true }
+        lineQty: { type: number, minimum: 0, nullable: true }
+        unitAmt: { type: number, nullable: true }
+        supplyAmt: { type: number }
+        vatAmt: { type: number }
+        customerCd: { type: string, maxLength: 20, nullable: true }
+        slipNo: { type: string, maxLength: 20, nullable: true, description: '관리팀만 바꾼다' }
+        sortOrd: { type: integer, minimum: 0, maximum: 999999 }
+        useYn: { type: string, enum: [Y, N] }
+    QuoteHistory:
+      type: object
+      required: [quoteNo, quoteSts, regId, regDt]
+      properties:
+        quoteNo: { type: string }
+        prevQuoteSts: { type: string, nullable: true, description: '생성 행은 null' }
+        quoteSts: { type: string }
+        supplTp: { type: string, nullable: true, description: '보완요청일 때만' }
+        actionDesc: { type: string, nullable: true, description: 사유 }
+        regId: { type: string, description: 처리자 }
+        regDt: { type: string, format: date-time, description: 처리 일시 }
+    QuoteMarginHistory:
+      type: object
+      required: [quoteNo, regId, regDt]
+      properties:
+        quoteNo: { type: string }
+        marginRt: { type: number, nullable: true, description: '바뀐 뒤 마진율(%). 지웠으면 null' }
+        marginAmt: { type: number, nullable: true, description: '바뀐 뒤 마진 금액. 지웠으면 null' }
+        regId: { type: string, description: 바꾼 사람 }
+        regDt: { type: string, format: date-time, description: 바꾼 일시 }
+    QuoteMerge:
+      type: object
+      required: [mergeQuoteNo, originQuoteNo]
+      properties:
+        mergeQuoteNo: { type: string }
+        originQuoteNo: { type: string }
+        projectNo: { type: string, description: '원 견적의 프로젝트(조인)' }
+        projectNm: { type: string, description: 조인 }
+        purchaseAmt: { type: number, description: '원 견적 매입 합계' }
+        salesAmt: { type: number, description: '원 견적 매출 합계' }
+    ApiError:
+      type: object
+      description: 공통 오류 본문(docs/api-guide.md 4장)
+      required: [code, message, fieldErrors]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, code, message]
+            properties:
+              field: { type: string }
+              code: { type: string, enum: [REQUIRED, TOO_LONG, INVALID_FORMAT, INVALID_CODE, OUT_OF_RANGE, DUPLICATE, CONSENT_REQUIRED] }
+              message: { type: string }

@@ -1,6 +1,6 @@
 # DB 명명규칙 가이드 (공동작업자·유지보수 담당자용)
 
-버전: **v1.0** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.1** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
 
 상태: **확정, 2026-12-18**. 엠아이웍스 홈페이지·그룹웨어·ERP가 같이 쓰는 PostgreSQL 스키마의 이름·타입 규칙이다.
 테이블·컬럼·인덱스를 새로 만들거나 고칠 때, 그리고 스키마 PR을 리뷰할 때 이 문서를 기준으로 한다.
@@ -105,6 +105,7 @@ tb_{시스템}_{정보}_{성격}      (소문자, 단수)
 | `HASH` | `*_hash` | `VARCHAR(255)` | bcrypt·argon2id + 알고리즘 접두어 여유 |
 | `VER` | `*_ver` | `VARCHAR(20)` | 문구·정책 버전(예 `2026-12-v1`) |
 | `COLS` | `changed_cols` | `VARCHAR(500)` | 변경 컬럼 이름 목록(값 아님) |
+| `ADDR` | `base_addr` · `detail_addr` | `VARCHAR(200)` | 주소1(일반 주소 전체)·주소2(세부 주소). `ip_addr`와 다른 도메인이라 이 두 이름만 등록 |
 
 ---
 
@@ -148,6 +149,8 @@ tb_{시스템}_{정보}_{성격}      (소문자, 단수)
 | `project` | ERP | 프로젝트 | `proj` |
 | `sales` | ERP | 매출 내역 | `sale` |
 | `purchase` | ERP | 매입 내역 | `purc`, `buy` |
+| `merge` | ERP | 통합(견적 묶음, `quote_merge`) | `integ`, `combine`, `bundle` |
+| `margin` | ERP | 마진(견적 마진 이력, `quote_margin`) | `mgn`, `markup`, `profit` |
 | `dept` | GW | 부서 | `department`, `org` |
 | `todo` | GW | 할 일 | `task` |
 | `leave` | GW | **휴가만** | `vac`, `vacation` |
@@ -172,7 +175,7 @@ tb_{시스템}_{정보}_{성격}      (소문자, 단수)
 | 구분 | 그룹 |
 |------|------|
 | 수용 | `YN_CD`, `SYS_CD`, `EMP_TP`, `ROLE_TP`, `LANG_TP` |
-| 수용(업무 슬라이스에서 시드) | `QUOTE_STS`, `APPR_STS`, `INQ_STS`, `INQ_TP`, `NUMBERING_TP` |
+| 수용(업무 슬라이스에서 시드) | `QUOTE_STS`, `QUOTE_TP`, `SUPPL_TP`, `LINE_TP`, `PROJECT_CLS1_TP`, `PROJECT_CLS2_TP`, `CUSTOMER_TP`(견적 슬라이스 data/V7), `APPR_STS`, `INQ_STS`, `INQ_TP`, `NUMBERING_TP` |
 | 보류(재검토 후 결정, 시드·참조 금지) | `MENU_TP`, `AUDIT_TP` |
 | 폐기·금지 | `MODULE_TP`, `AUTH_MODULE`, `YN`, `SYS`, `USE_YN`, `LOCK_YN`, `PW_INIT_YN`, `EMP_KIND`(→`EMP_TP`) |
 
@@ -391,3 +394,4 @@ CREATE INDEX ix_gw_absence_emp ON tb_gw_absence_m (emp_no);
 | 버전 | 일자 | 내용 |
 |---|---|---|
 | v1.0 | 2026-12-18 | 확정. 버전 표기 시작(2026-12-18) |
+| v1.1 | 2026-12-19 | 견적 슬라이스 등록 반영: 단어 `merge`·`margin`, 도메인 `ADDR`, 견적 공통코드 그룹(db-naming-rules v1.2) |

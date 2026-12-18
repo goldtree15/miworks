@@ -1,6 +1,6 @@
 # API·백엔드 공통 규칙 가이드 (화면 개발자·공동작업자·유지보수 담당자용)
 
-버전: **v1.0** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.1** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
 
 상태: **확정, 2026-12-18**. 사내 API(`office-app`)의 화면-백엔드 연계 표준과 백엔드 CRUD 구현 규칙이다.
 1부는 화면(office-web, Cursor) 쪽이 API를 부를 때, 2부는 백엔드에 새 기능을 만들 때, 3부는 리뷰할 때 본다.
@@ -69,7 +69,7 @@ DB 이름·타입 규칙은 [`db-naming-guide.md`](db-naming-guide.md), 결정 �
 | `PATCH` | 쓰지 않는다 | — | — |
 
 업무 키(`groupCd`, `codeCd` 등)는 등록 때만 본문에 넣고, 수정 본문에는 넣지 않는다(경로로 식별, 바꿀 수 없음).
-상태 전이(견적 제출·승인 등)처럼 필드 수정이 아닌 행위는 해당 슬라이스에서 `POST /api/{자원}/{키}/{행위}` 형식으로 정한다(미확정).
+상태 전이(견적 담당완료·검수완료, 결재 승인 등)처럼 필드 수정이 아닌 행위는 `POST /api/{자원}/{키}/{행위}`로 한다. 행위는 동사로 시작하는 kebab-case(예 `/api/quotes/{quoteNo}/complete-charge`, `/inspect`, `/request-supplement`). 본문은 사유 등 행위에 필요한 값만 받고, 성공하면 200과 바뀐 객체를 준다. 지금 상태에서 할 수 없으면 409 `INVALID_STATE`.
 
 ### HTTP 상태
 
@@ -80,7 +80,7 @@ DB 이름·타입 규칙은 [`db-naming-guide.md`](db-naming-guide.md), 결정 �
 | 401 | 로그인 안 됨·세션 만료 | `UNAUTHENTICATED` |
 | 403 | 권한 없음·CSRF·비밀번호 변경 필요 | `ACCESS_DENIED`, `CSRF_INVALID`, `PASSWORD_CHANGE_REQUIRED` |
 | 404 | 대상 없음 | `NOT_FOUND` |
-| 409 | 업무 키 중복 | `DUPLICATE_KEY` |
+| 409 | 업무 키 중복·지금 상태에서 할 수 없는 요청 | `DUPLICATE_KEY`, `INVALID_STATE` |
 | 500 | 서버 오류 | `INTERNAL_ERROR` |
 
 ---
@@ -141,6 +141,7 @@ DB 이름·타입 규칙은 [`db-naming-guide.md`](db-naming-guide.md), 결정 �
 | `NOT_FOUND` | 404 | "대상을 찾을 수 없습니다" 후 목록으로 |
 | `METHOD_NOT_ALLOWED` | 405 | 개발 오류 |
 | `DUPLICATE_KEY` | 409 | `fieldErrors`(code `DUPLICATE`)를 입력칸에 표시 |
+| `INVALID_STATE` | 409 | 다른 사람이 먼저 상태를 바꾼 경우가 많다. `message` 알림 후 대상을 다시 조회 |
 | `ACCOUNT_LOCKED` | 423 | 로그인 화면에 `message` |
 | `RATE_LIMITED` | 429 | (homepage 문의) 잠시 후 재시도 안내 |
 | `INTERNAL_ERROR` | 500 | 일반 오류 알림 |
@@ -260,7 +261,7 @@ DB 이름·타입 규칙은 [`db-naming-guide.md`](db-naming-guide.md), 결정 �
 - `GET /api/codes/{groupCd}` (로그인한 누구나) → 사용 중인 코드만, 정렬 순서대로 `{ items: [{ codeCd, codeNm }] }`. 그룹이 없거나 중지면 404.
 - 화면은 선택 상자·표시 라벨을 이 API로 만든다. 코드 값을 화면 코드에 하드코딩하지 않는다(상태 흐름 분기에 쓰는 값은 예외가 아니라 계약 문서에 명시된 값으로 비교).
 - 여부 표시도 `YN_CD`(`Y` 예 / `N` 아니오)를 쓴다.
-- 현재 시드 그룹: `YN_CD`, `SYS_CD`(CM/GW/ERP/HP), `NUMBERING_TP`(INQ), `LANG_TP`, `INQ_STS`, `INQ_TP`. 보류: `MENU_TP`, `AUDIT_TP`.
+- 현재 시드 그룹: `YN_CD`, `SYS_CD`(CM/GW/ERP/HP), `NUMBERING_TP`(INQ), `LANG_TP`, `INQ_STS`, `INQ_TP`, 견적 슬라이스 `QUOTE_STS`·`QUOTE_TP`·`SUPPL_TP`·`LINE_TP`·`PROJECT_CLS1_TP`·`PROJECT_CLS2_TP`·`CUSTOMER_TP`(data/V7). 보류: `MENU_TP`, `AUDIT_TP`.
 - 관리 API(`/api/code-groups/**`)는 메뉴 `CM_CODE` 권한이 필요하다(시드: `ADMIN` 역할 조회·등록·수정).
 
 ---
@@ -461,6 +462,7 @@ API·화면 연계
 | 2026-12-18 | 일시 JSON `+09:00`, JVM 기본 timezone 앱에서 고정 | UTC 서버에서 저장 시각 +9시간 오류 방지 |
 | 2026-12-18 | 엔티티·서비스는 테이블 접두 모듈, 컨트롤러·DTO는 앱 | CLAUDE.md 모듈 구성과 일치 |
 | 2026-12-18 | 등록·수정 감사 로그, `target_tp` = 테이블명(`tb_` 제외) 대문자 | 이름만 보고 대상 테이블을 앎 |
+| 2026-12-19 | 상태 전이는 `POST /api/{자원}/{키}/{행위}`(동사 kebab-case), 상태 충돌은 409 `INVALID_STATE` | 견적 슬라이스 초안(office-quote.openapi.yaml). 결재·문의 상태 흐름도 같은 형식 |
 
 ---
 
@@ -469,3 +471,4 @@ API·화면 연계
 | 버전 | 일자 | 내용 |
 |---|---|---|
 | v1.0 | 2026-12-18 | 확정 (GoldTree 2026-12-18 지정). 버전 표기 시작(2026-12-18) |
+| v1.1 | 2026-12-19 | 9장 시드 그룹 목록에 견적 슬라이스 그룹 추가. 2장 상태 전이 URL 확정, 4장 오류 코드 `INVALID_STATE` 추가 |
