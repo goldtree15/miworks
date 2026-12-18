@@ -15,7 +15,6 @@ const DEFAULT_MENU = [
  * 로그인 후 셸. 상단바 56px · 좌측 메뉴 220px.
  * 768px 미만: 햄버거 · 하단 탭. ERP(pcOnly)는 모바일에서 PC 안내.
  * 메뉴 숨김은 참고용이며, 허용 여부는 서버가 검사한다.
- * 실제 업무 화면은 app/session.jsx의 OfficeRoute가 내 메뉴(/api/auth/menus)로 menu·onLogout을 넘긴다.
  */
 export default function OfficeShell({
   children,
@@ -24,9 +23,6 @@ export default function OfficeShell({
   userLabel = '샘플 사용자',
   userMeta = '레이아웃 확인용',
   pcOnly = false,
-  homeTo = '/sample/office',
-  onLogout,
-  menuNote = '메뉴는 샘플입니다. 권한의 최종 검사는 서버가 합니다.',
 }) {
   const [navOpen, setNavOpen] = useState(false)
 
@@ -54,7 +50,7 @@ export default function OfficeShell({
         >
           ☰
         </button>
-        <Link className="office-brand" to={homeTo} onClick={closeNav}>
+        <Link className="office-brand" to="/sample/office" onClick={closeNav}>
           <img src="/brand/logo-white.svg" alt="miworks" />
           <span>OFFICE</span>
         </Link>
@@ -71,15 +67,9 @@ export default function OfficeShell({
             <small>{userMeta}</small>
           </div>
         </div>
-        {onLogout ? (
-          <button type="button" className="office-logout" onClick={onLogout}>
-            로그아웃
-          </button>
-        ) : (
-          <Link className="office-logout" to="/login">
-            로그인
-          </Link>
-        )}
+        <Link className="office-logout" to="/login">
+          로그인
+        </Link>
       </header>
 
       <div className="office-layout">
@@ -107,7 +97,9 @@ export default function OfficeShell({
               </Link>
             ),
           )}
-          {menuNote ? <p className="office-side-note">{menuNote}</p> : null}
+          <p className="office-side-note">
+            메뉴는 샘플입니다. 권한의 최종 검사는 서버가 합니다.
+          </p>
         </nav>
 
         <main className="office-main">{children}</main>

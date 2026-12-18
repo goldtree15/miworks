@@ -1,15 +1,15 @@
 # React 화면 템플릿 규칙 (공동작업자·유지보수 담당자용)
 
-버전: **v1.1** · 확정: 2026-12-18 · 개정: 2026-12-19 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.0** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
 
 상태: **확정, 2026-12-18** (Asia/Seoul).  
 대상: 사내 `office-web` 화면 템플릿, 공개 `homepage-web`의 홈 전용 공통 요소, 두 앱의 백엔드 연계 경계.  
 새 화면을 만들거나 레이아웃을 고칠 때, 그리고 프론트 PR을 리뷰할 때 이 문서를 기준으로 한다.
 
-> **현행 코드 상태**: `office-web`에는 `AuthLayout`·`OfficeShell`·페이지 슬롯과 로그인·비밀번호 변경 화면, 기준 업무 화면(공통코드 관리 `/cm/codes`, 7.1절)이 있다. 로그인 왼쪽은 회사소개 메인 비전과 전체 공지 빈 상태를 보여 준다. `homepage-web`은 시안 A 레이아웃(`SiteLayout`·헤더·푸터)을 유지하고, 헤더·푸터 확인용 `/sample`만 둔다.
+> **현행 코드 상태**: `office-web`에는 `AuthLayout`·`OfficeShell`·페이지 슬롯 샘플과 로그인 화면이 있다. 로그인 왼쪽은 회사소개 메인 비전과 전체 공지 빈 상태를 보여 준다. `homepage-web`은 시안 A 레이아웃(`SiteLayout`·헤더·푸터)을 유지하고, 헤더·푸터 확인용 `/sample`만 둔다.
 
 관련: OpenAPI `docs/api/office-auth.openapi.yaml`, `docs/api/homepage-inquiry.openapi.yaml`.  
-API 호출 표준: [`api-guide.md`](api-guide.md)(화면 쪽은 1부). 이 문서의 "Claude 표준"은 이 가이드를 말한다.
+Claude API 호출 표준 가이드는 이 문서 작성 시점의 `develop`에 없다. 가이드가 `develop`에 올라오면 이 문서에 경로를 연결한다.
 
 ## 목차
 
@@ -215,48 +215,17 @@ office-web
 
 ## 7. 백엔드 연계
 
-호출 규칙은 [`api-guide.md`](api-guide.md) 1부(오류·목록·일시·인증·CSRF·권한)를 따른다. 이 문서는 호출 규칙을 새로 정하지 않고, 화면이 그 규칙을 쓰는 **틀**(기준 화면)만 정한다.
+이 절은 호출 방법을 새로 정하지 않는다.
 
-1. 엔드포인트·필드·오류 코드는 해당 **OpenAPI**를 따른다(`docs/api/office-auth.openapi.yaml`, `office-code.openapi.yaml`, `homepage-inquiry.openapi.yaml` 등).
-2. 화면 템플릿(레이아웃·슬롯·토큰)과 API 호출 규칙은 층을 나눈다. 레이아웃 컴포넌트가 fetch를 하지 않는다.
-3. 로컬 `/api` 프록시는 기존 Vite 설정을 유지한다. `office-web` → 8080, `homepage-web` → 8081.
-4. `homepage-web` 문의 폼 연결은 `api-guide.md`와 `homepage-inquiry.openapi.yaml`에 맞춘다(미연결).
+1. `office-web`과 `homepage-web`의 API 호출은 **Claude API 호출 표준**을 따른다.
+2. 엔드포인트·필드·오류 코드는 해당 **OpenAPI**를 따른다.
+   - 사내 로그인: `docs/api/office-auth.openapi.yaml`
+   - 홈페이지 문의: `docs/api/homepage-inquiry.openapi.yaml`
+3. Claude 가이드가 `develop`에 없으면, 새 호출 규칙을 이 문서나 프론트 코드에 만들지 않는다. 가이드가 올라오면 이 절에 문서 경로를 넣는다.
+4. 화면 템플릿(레이아웃·슬롯·토큰)과 API 호출 규칙은 층을 나눈다. 레이아웃 컴포넌트가 임의의 fetch 규약을 갖지 않는다.
+5. 로컬에서 `/api` 프록시는 기존 Vite 설정을 유지한다. `office-web` → 8080, `homepage-web` → 8081.
 
-### 7.1 기준 업무 화면 — 공통코드 관리 (`office-web`)
-
-공통코드 관리(메뉴 `CM_CODE`, `/cm/codes`)를 모든 사내 CRUD 화면의 기준으로 둔다. 새 화면은 이 파일들을 복사해 API 모듈·필드·메뉴 코드만 바꾼다.
-
-| 층 | 파일 | 하는 일 |
-|---|---|---|
-| API 클라이언트 | `src/api/client.js` | fetch·CSRF·401·비밀번호 변경·`ApiError`. 화면은 fetch를 직접 부르지 않는다 |
-| 기능 API 모듈 | `src/api/codes.js` | 계약의 엔드포인트를 함수로. 새 기능은 `src/api/{기능}.js` |
-| 세션·메뉴 | `src/app/session.jsx` | `AppRoot`(알림·세션·401 처리 등록), `OfficeRoute`(세션 확인 → `OfficeShell` 내 메뉴 → 메뉴 URI 권한 가드), `useMenuAuth(menuCd)` |
-| 화면 공통 훅 | `src/app/api-hooks.js` | `useApiQuery`(조회), `useApiForm`(입력·`fieldErrors`·저장), `useListSearch`(검색 조건을 주소 쿼리에), `useApiErrorHandler`(code별 처리) |
-| 알림 | `src/app/notice.jsx` | 저장 완료·권한 없음·서버 오류 알림 |
-| 공통 조각 | `src/components/Field.jsx`, `Pagination.jsx`, `CodeSelect.jsx` | 입력칸(라벨·오류), 페이지 이동, 공통코드 선택 상자·라벨·여부 배지 |
-| 기본 스타일 | `src/styles/ui.css` | 버튼·입력·표·필터·패널·폼(`ui-*`). 정식 컴포넌트 선정 전까지 이 클래스를 쓴다 |
-| 화면 | `src/pages/cm/codes/` | `CodeGroupListPage`(목록), `CodeGroupDetailPage`(등록·상세·수정·사용 중지), `CodeItemsPanel`(딸린 상세 `_d`), `menu.js`, `routes.jsx` |
-
-화면 규칙:
-
-1. **경로 = 메뉴 URI 아래.** 목록 `/{메뉴URI}`, 등록 `/{메뉴URI}/new`, 상세 `/{메뉴URI}/{업무키}`. 기능 폴더의 `routes.jsx`를 `App.jsx`의 `officeRoutes`에 펼친다. `OfficeRoute`는 가장 긴 메뉴 URI로 현재 메뉴를 찾고, 맞는 메뉴가 없으면 "권한이 없는 화면"을 보여 준다.
-2. **목록**: 검색 조건·페이지·정렬은 주소 쿼리(`useListSearch`)에 둔다. 상세에서 [목록]을 누르면 같은 조건으로 돌아온다. 검색어는 [조회]를 눌러야 반영한다. 정렬은 서버 허용 컬럼만 머리글 클릭으로 바꾼다. 응답 `PageResponse`의 `totalCount`·`totalPages`로 건수·페이지를 그린다.
-3. **등록·수정**: 한 화면(`DetailPage`)에서 `isNew`로 나눈다. 업무 키는 등록 때만 입력하고 상세에서는 읽기 전용이다. PUT은 편집 필드 전부(`useYn` 포함)를 보낸다. 저장 뒤에는 응답 객체로 화면을 고친다(다시 조회하지 않음).
-4. **삭제 없음**: [사용 중지]/[사용 복구] 버튼이 PUT `useYn`을 보낸다. 중지는 확인 창을 띄운다. 중지된 행은 흐리게 보인다.
-5. **버튼 노출**: `useMenuAuth`의 `canCreate`·`canUpdate`로 [등록]·[저장]·[사용 중지]를 숨기고, 권한이 없으면 입력칸을 읽기 전용으로 둔다. 서버가 403 `ACCESS_DENIED`를 주면 알림 후 내 메뉴를 다시 불러와 버튼이 사라진다.
-6. **오류 표시**: `fieldErrors`는 입력칸 아래(`Field`의 `error`), 나머지는 알림이다. `NOT_FOUND`는 알림 후 목록으로 간다. 401은 로그인 화면(`/login?next=현재 경로`), `PASSWORD_CHANGE_REQUIRED`는 `/password`로 공통 처리한다. 화면은 이 둘을 따로 처리하지 않는다.
-7. **공통코드 값**: 선택 상자·표시 라벨은 `CodeSelect`·`CodeLabel`·`YnBadge`(GET `/api/codes/{groupCd}`)로 만든다. 코드 이름을 화면에 적지 않는다.
-8. **로그인 흐름**: 로그인 → 첫 로그인·90일 경과면 `/password`(90일은 유지 가능) → `next` 또는 첫 메뉴. 로그아웃은 페이지를 새로 읽어 메모리 상태를 지운다. 모듈 권한이 없으면 업무 화면 대신 사용 권한 요청 안내를 보여 준다.
-
-새 화면 만들기 순서(백엔드는 `api-guide.md` 13장):
-
-1. `src/api/{기능}.js`를 `codes.js`처럼 만든다.
-2. `src/pages/{시스템}/{기능}/`에 `menu.js`(메뉴 코드), 목록·상세 페이지, `routes.jsx`를 공통코드 파일에서 복사한다.
-3. 컬럼·검색 조건 기본값(`SEARCH_DEFAULTS`, 서버 기본값과 같게)·폼 필드·정렬 허용 컬럼을 바꾼다.
-4. `App.jsx`의 `officeRoutes`에 `routes.jsx`를 추가한다. 메뉴는 서버 `data/` 시드로 추가한다(화면에 메뉴를 적지 않는다).
-5. office-app과 함께 띄워 목록·등록·수정·사용 중지·오류(필수·형식·중복·권한·없음)를 확인한다.
-
-미확정: 정식 버튼·입력·표 컴포넌트, 엑셀 내보내기, 화면 이탈 시 작성 중 확인, 동시 수정 충돌 표시.
+현재 참고 상태(표준이 아님): `office-web/src/api/auth.js`는 로그인 `fetch`만 있다. `homepage-web` 문의 폼은 아직 API에 연결되어 있지 않다. 연결 작업은 기존 OpenAPI를 따르고, Claude 가이드가 `develop`에 올라오면 그 표준에 맞춘다.
 
 ---
 
@@ -307,8 +276,7 @@ office-web
 - [ ] 홈 헤더·푸터·`SiteLayout`을 `office-web`에서 import 하지 않았다
 - [ ] 홈 화면이 시안 A·`SiteLayout`을 유지한다
 - [ ] 홈 공통 수정이 `homepage-web` 안에만 있다
-- [ ] API 호출이 기존 OpenAPI와 모순되지 않고 `api-guide.md`를 따른다
-- [ ] 업무 화면이 기준 화면(7.1절) 구성을 따른다: `api/{기능}.js`, `app/api-hooks.js` 훅, 경로 = 메뉴 URI 아래, 버튼은 `useMenuAuth`
+- [ ] API 호출이 기존 OpenAPI와 모순되지 않는다. Claude 가이드가 있으면 그 가이드를 따른다
 - [ ] fetch/CSRF/오류 규칙을 이 PR에서 새로 만들지 않았다
 - [ ] 메뉴 숨김만으로 권한을 처리했다고 보지 않는다
 
@@ -325,7 +293,6 @@ office-web
 | 2026-12-18 | 홈 헤더·푸터 등 공통 요소는 `homepage-web` 전용. `office-web`과 공유하지 않음 |
 | 2026-12-18 | 두 앱이 같이 맞출 화면 밖 항목은 백엔드 연계. Claude API 호출 표준과 기존 OpenAPI. 가이드가 `develop`에 없으면 착지 후 이 문서에 연결 |
 | 2026-12-18 | 토큰 파일은 앱 로컬. 값이 같은 이름만 공유. 홈 브레이크포인트·Work Sans는 홈 전용. 사내 폭 768/1280 유지 |
-| 2026-12-19 | 기준 업무 화면 = 공통코드 관리. 세션·메뉴 가드(`OfficeRoute`), 화면 공통 훅, `ui-*` 기본 스타일, 목록·상세 경로 규칙(7.1절) |
 
 ---
 
@@ -334,4 +301,3 @@ office-web
 | 버전 | 일자 | 내용 |
 |---|---|---|
 | v1.0 | 2026-12-18 | 확정. 버전 표기 시작(2026-12-18) |
-| v1.1 | 2026-12-19 | 7장을 `api-guide.md` 연결로 고치고 7.1절 기준 업무 화면(공통코드 관리) 추가, 점검표 1항 추가 |
