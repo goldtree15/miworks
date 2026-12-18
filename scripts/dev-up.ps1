@@ -10,16 +10,20 @@
   - JDK 21이 아니면 %USERPROFILE%\.jdks 등에서 JDK 21을 찾아 이번 실행에만 사용한다.
   - 이미 응답 중인 앱은 건너뛰고, node_modules가 없으면 npm install을 먼저 실행한다.
   - 실행한 프로세스 PID는 .dev/pids.txt에 기록되어 dev-down.ps1이 종료할 때 사용한다.
+  - -NoBackend: DB와 React만 띄운다. office-app, homepage-app은 IntelliJ에서 실행해
+    Run 창에서 로그를 실시간으로 본다(.run/ 공유 실행 구성, README 참고).
 
 .EXAMPLE
   scripts\dev-up.cmd
   scripts\dev-up.cmd -ShowWindows
   scripts\dev-up.cmd -NoHomepage
   scripts\dev-up.cmd -NoWeb -Open
+  scripts\dev-up.cmd -NoBackend
 #>
 param(
     [switch]$NoHomepage,   # homepage-app, homepage-web 생략
     [switch]$NoWeb,        # React 개발 서버 생략 (백엔드만)
+    [switch]$NoBackend,    # office-app, homepage-app 생략 (IntelliJ에서 실행)
     [switch]$Open,         # 기동 후 브라우저 열기
     [switch]$ShowWindows,  # 앱마다 PowerShell 창 띄우기 (기본은 창 없이 백그라운드)
     [int]$DbTimeoutSec = 90,
@@ -145,7 +149,7 @@ function Start-App($name, $workDir, $command) {
 # ---------------------------------------------------------------- 사전 점검
 Write-Step '사전 점검'
 Assert-Command 'docker' 'Docker Desktop 또는 Rancher Desktop을 설치하고 실행하세요.'
-Use-Jdk21
+if (-not $NoBackend) { Use-Jdk21 }
 if (-not $NoWeb) { Assert-Command 'npm' 'Node.js 20 이상을 설치하세요.' }
 Invoke-Native { docker info *> $null }
 if ($LASTEXITCODE -ne 0) { throw 'Docker 엔진이 실행 중이 아닙니다. Docker/Rancher Desktop을 먼저 켜세요.' }
@@ -173,18 +177,24 @@ if (-not $healthy) { throw "DB가 ${DbTimeoutSec}초 안에 healthy 상태가 �
 Write-Ok 'DB 준비 완료 (localhost:5433/miworks)'
 
 # ---------------------------------------------------------------- 2. office-app
-Write-Step '2/5 office-app (8080, Flyway 마이그레이션 실행)'
 $officeHealth = 'http://localhost:8080/api/health'
-if (Test-Url $officeHealth) {
-    Write-Warn2 '이미 실행 중이라 건너뜁니다.'
+if ($NoBackend) {
+    Write-Step '2/5 office-app 생략 (-NoBackend, IntelliJ에서 실행)'
 } else {
-    Start-App 'office-app' $Root "`"$Gradlew`" --console=plain :office-app:bootRun"
-    Wait-Url $officeHealth $AppTimeoutSec 'office-app'
+    Write-Step '2/5 office-app (8080, Flyway 마이그레이션 실행)'
+    if (Test-Url $officeHealth) {
+        Write-Warn2 '이미 실행 중이라 건너뜁니다.'
+    } else {
+        Start-App 'office-app' $Root "`"$Gradlew`" --console=plain :office-app:bootRun"
+        Wait-Url $officeHealth $AppTimeoutSec 'office-app'
+    }
 }
 
 # ---------------------------------------------------------------- 3. homepage-app
 $homeHealth = 'http://localhost:8081/api/health'
-if ($NoHomepage) {
+if ($NoBackend) {
+    Write-Step '3/5 homepage-app 생략 (-NoBackend, IntelliJ에서 실행)'
+} elseif ($NoHomepage) {
     Write-Step '3/5 homepage-app 생략 (-NoHomepage)'
 } else {
     Write-Step '3/5 homepage-app (8081)'
@@ -226,13 +236,17 @@ if ($NoWeb) { Write-Step '4~5/5 React 개발 서버 생략 (-NoWeb)' }
 
 # ---------------------------------------------------------------- 요약
 Write-Step '기동 완료'
-Write-Host '    office-app   : http://localhost:8080/api/health'
-if (-not $NoHomepage) { Write-Host '    homepage-app : http://localhost:8081/api/health' }
+if ($NoBackend) {
+    Write-Host '    백엔드       : IntelliJ에서 실행 (Run 구성 office-app / homepage-app / backend)'
+} else {
+    Write-Host '    office-app   : http://localhost:8080/api/health'
+    if (-not $NoHomepage) { Write-Host '    homepage-app : http://localhost:8081/api/health' }
+}
 if (-not $NoWeb) {
     Write-Host '    office-web   : http://localhost:5173'
     if (-not $NoHomepage) { Write-Host '    homepage-web : http://127.0.0.1:5500' }
 }
-if (-not $ShowWindows) { Write-Host "    로그         : $LogDir" }
+if (-not $ShowWindows -and -not ($NoBackend -and $NoWeb)) { Write-Host "    로그         : $LogDir" }
 Write-Host '    종료         : scripts\dev-down.cmd'
 
 if ($Open -and -not $NoWeb) {
