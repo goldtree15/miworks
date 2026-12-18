@@ -44,6 +44,7 @@
 - 상세: `docs/git-branch-strategy.md`
 
 ## 기준 문서
+- `docs/db-naming-rules.md`: DB 명명·용어·도메인 규칙(확정 2026-12-18, 테이블·컬럼 이름과 타입의 기준)
 - `docs/data-model.md`: 데이터 모델
 - `docs/db-migration.md`: Flyway 폴더(table/data)·폴더별 버전 규칙
 - `docs/api/`: OpenAPI 명세
