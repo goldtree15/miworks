@@ -1,0 +1,99 @@
+/* AuthLayout — converted from erp-mockup-src login (index.html + app.css .login-*) */
+
+.login-page {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 560px);
+  background: #fff;
+}
+
+.login-hero {
+  background: var(--ink);
+  color: #fff;
+  padding: 56px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+
+.login-hero img {
+  height: 40px;
+  width: auto;
+  align-self: flex-start;
+}
+
+.login-hero h1 {
+  font-size: 44px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.login-hero-bottom {
+  margin-top: 48px;
+}
+
+.login-notice {
+  border: 1px solid #333;
+  border-radius: 6px;
+  padding: 16px 18px;
+  background: #141414;
+}
+
+.login-notice h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #bdbdbd;
+}
+
+.login-notice-empty {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #8a8a8a;
+  line-height: 1.5;
+}
+
+.login-hero .foot {
+  color: #6b6b6b;
+  font-size: 12px;
+  margin-top: 20px;
+}
+
+.login-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px 80px;
+}
+
+@media (max-width: 960px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-hero {
+    padding: 40px 28px 32px;
+    min-height: auto;
+  }
+
+  .login-hero h1 {
+    font-size: 28px;
+  }
+
+  .login-hero-bottom {
+    margin-top: 28px;
+  }
+
+  .login-hero .foot {
+    margin-top: 16px;
+  }
+
+  .login-box {
+    padding: 36px 28px 48px;
+  }
+}

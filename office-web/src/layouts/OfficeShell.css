@@ -1,0 +1,314 @@
+/* OfficeShell — 시안 치수: 상단바 56px, 좌측 메뉴 220px. PC 최소 1280px. */
+
+.office-shell {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+@media (min-width: 768px) {
+  .office-shell {
+    min-width: 1280px;
+  }
+}
+
+.office-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 56px;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 24px;
+}
+
+.office-hamb {
+  display: none;
+  background: none;
+  border: 0;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.office-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 216px;
+  color: #fff;
+}
+
+.office-brand img {
+  height: 22px;
+  width: auto;
+}
+
+.office-brand span {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #bdbdbd;
+  border-left: 1px solid #444;
+  padding-left: 14px;
+}
+
+.office-search {
+  flex: 0 0 320px;
+  height: 32px;
+  border-radius: 4px;
+  background: #1f1f1f;
+  border: 1px solid #333;
+  color: #9a9a9a;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.office-topbar-spacer {
+  flex: 1;
+}
+
+.office-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.office-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.office-user small {
+  display: block;
+  color: #9a9a9a;
+  font-size: 11px;
+}
+
+.office-logout {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #444;
+  border-radius: 4px;
+  color: #bbb;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.office-layout {
+  display: flex;
+  flex: 1;
+  min-height: calc(100svh - 56px);
+}
+
+.office-side {
+  width: 220px;
+  flex: none;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  padding: 16px 0 40px;
+}
+
+.office-side h6 {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  padding: 14px 20px 6px;
+}
+
+.office-side a {
+  display: flex;
+  align-items: center;
+  padding: 8px 20px;
+  font-size: 13px;
+  color: var(--ink-2);
+  border-left: 3px solid transparent;
+}
+
+.office-side a:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.office-side a.on {
+  border-left-color: var(--ink);
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.office-side-note {
+  padding: 16px 20px 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.office-main {
+  flex: 1;
+  padding: 22px 28px 48px;
+  min-width: 0;
+}
+
+.office-mtabs,
+.office-side-bg {
+  display: none;
+}
+
+.office-pc-gate {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .office-hamb {
+    display: block;
+  }
+
+  .office-topbar {
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .office-brand {
+    width: auto;
+  }
+
+  .office-brand img {
+    height: 18px;
+  }
+
+  .office-brand span {
+    font-size: 10px;
+    padding-left: 10px;
+  }
+
+  .office-search,
+  .office-logout,
+  .office-user > div:last-child {
+    display: none;
+  }
+
+  .office-layout {
+    display: block;
+    min-height: 0;
+  }
+
+  .office-side {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 264px;
+    z-index: 90;
+    transform: translateX(-100%);
+    transition: transform 0.2s;
+    overflow-y: auto;
+  }
+
+  body.office-nav-open .office-side {
+    transform: none;
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.2);
+  }
+
+  .office-side-bg {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 85;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .office-main {
+    padding: 14px 12px 84px;
+    overflow-x: hidden;
+  }
+
+  .office-mtabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 60px;
+    background: #fff;
+    border-top: 1px solid var(--line);
+    z-index: 60;
+  }
+
+  .office-mtabs a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10.5px;
+    color: var(--muted);
+    font-weight: 600;
+    min-height: 44px;
+  }
+
+  .office-mtabs a.on {
+    color: var(--ink);
+  }
+
+  .office-shell.is-pc-only .office-topbar,
+  .office-shell.is-pc-only .office-layout,
+  .office-shell.is-pc-only .office-mtabs {
+    display: none;
+  }
+
+  .office-shell.is-pc-only .office-pc-gate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100svh;
+    padding: 24px 16px;
+    background: var(--bg);
+  }
+
+  .office-pc-gate-card {
+    max-width: 360px;
+    margin: 0 auto;
+    text-align: center;
+    padding: 32px 20px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .office-pc-gate-card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 8px;
+  }
+
+  .office-pc-gate-card p {
+    font-size: 13px;
+    color: var(--ink-2);
+    margin-bottom: 8px;
+    line-height: 1.6;
+  }
+}

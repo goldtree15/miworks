@@ -417,5 +417,13 @@ export const ko = {
         stubNote: '문의 API는 그룹웨어 연동 후 활성화됩니다. (현재는 시안용 UI)',
       },
     },
+    sample: {
+      title: '헤더·푸터 확인',
+      description: '기존 SiteLayout 헤더·푸터를 확인하는 샘플 화면입니다.',
+      crumb: '샘플',
+      display: 'Header · Footer',
+      lead: '공개 홈은 시안 A와 기존 SiteLayout을 유지합니다.',
+      body: '이 화면은 헤더와 푸터가 보이는지 확인하기 위한 샘플입니다. 사내 OfficeShell이나 페이지 슬롯을 쓰지 않습니다.',
+    },
   },
 }

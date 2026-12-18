@@ -424,5 +424,13 @@ export const en = {
         stubNote: 'Inquiry API will activate after groupware integration. (UI only for now)',
       },
     },
+    sample: {
+      title: 'Header and footer check',
+      description: 'Sample page for the existing SiteLayout header and footer.',
+      crumb: 'Sample',
+      display: 'Header · Footer',
+      lead: 'The public site keeps draft A and the current SiteLayout.',
+      body: 'This sample only checks that the header and footer are visible. It does not use the office OfficeShell or page slots.',
+    },
   },
 }
