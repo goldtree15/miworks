@@ -1,6 +1,7 @@
 package kr.co.miws.office.auth;
 
-import jakarta.servlet.http.HttpServletResponse;
+import kr.co.miws.common.api.ErrorCode;
+import kr.co.miws.office.web.JsonErrorWriter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,11 +20,15 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
 
 /**
  * 세션 기반 인증. /api/** 는 로그인 필요(헬스·로그인·CSRF 발급 제외).
- * 역할·모듈 권한은 업무 API에서 ROLE_/MODULE_ 권한으로 서버 검사한다(프론트 메뉴 숨김에 의존하지 않음).
+ * 로그인 이후 업무 권한은 API마다 선언한 메뉴 권한(@MenuAuth)으로 서버가 검사한다(MenuAuthInterceptor).
+ * permitAll 경로는 @PublicApi 메서드와 같아야 한다.
  */
 @Configuration
 @EnableConfigurationProperties(AuthProperties.class)
 public class SecurityConfig {
+
+    /** 로그인 없이 부르는 /api 경로. 해당 컨트롤러 메서드에는 @PublicApi를 붙인다. */
+    public static final String[] PUBLIC_API = {"/api/health", "/api/auth/login", "/api/auth/csrf"};
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -60,22 +65,14 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/health", "/health", "/actuator/health/**", "/actuator/info").permitAll()
-                        .requestMatchers("/api/auth/login", "/api/auth/csrf").permitAll()
+                        .requestMatchers(PUBLIC_API).permitAll()
+                        .requestMatchers("/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(eh -> eh
-                        .authenticationEntryPoint((req, res, ex) -> errors.write(res,
-                                HttpServletResponse.SC_UNAUTHORIZED, ApiError.UNAUTHENTICATED, "로그인이 필요합니다."))
-                        .accessDeniedHandler((req, res, ex) -> {
-                            if (ex instanceof CsrfException) {
-                                errors.write(res, HttpServletResponse.SC_FORBIDDEN, ApiError.CSRF_INVALID,
-                                        "보안 토큰이 없거나 만료되었습니다. 새로고침 후 다시 시도해 주세요.");
-                            } else {
-                                errors.write(res, HttpServletResponse.SC_FORBIDDEN, ApiError.ACCESS_DENIED,
-                                        "권한이 없습니다.");
-                            }
-                        }))
+                        .authenticationEntryPoint((req, res, ex) -> errors.write(res, ErrorCode.UNAUTHENTICATED))
+                        .accessDeniedHandler((req, res, ex) -> errors.write(res,
+                                ex instanceof CsrfException ? ErrorCode.CSRF_INVALID : ErrorCode.ACCESS_DENIED)))
                 .addFilterBefore(new PasswordChangeRequiredFilter(errors), AuthorizationFilter.class);
         return http.build();
     }
