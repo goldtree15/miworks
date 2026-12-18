@@ -1,0 +1,12 @@
+package kr.co.miws.__module__.__feature__;
+
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
+public interface __Entity__Repository extends JpaRepository<__Entity__, Long>, JpaSpecificationExecutor<__Entity__> {
+
+    Optional<__Entity__> findBy__KeyField__(String __keyField__);
+
+    boolean existsBy__KeyField__(String __keyField__);
+}
