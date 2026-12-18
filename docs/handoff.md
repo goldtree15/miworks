@@ -1,5 +1,17 @@
 # handoff
 
+## 2026-12-19 기준 CRUD 화면 템플릿 확정 — 공통코드 관리 (Claude, 브랜치 `claude/project-thread-c319nm`, WBS P1-01)
+
+- 사용자 결정: 공통코드 관리 화면을 백엔드부터 React 화면까지 끝까지 만들어 기준 화면으로 삼는다(이전 의도 문서에서는 화면을 범위 밖으로 뒀으나 이번에 포함).
+- 백엔드: 공통코드 API 점검 결과 보완할 것 없음(코드 변경 없음).
+- office-web: 세션·메뉴 가드(`src/app/session.jsx`: `AppRoot`·`OfficeRoute`·`useMenuAuth`), 화면 공통 훅(`src/app/api-hooks.js`), 알림(`src/app/notice.jsx`), 조각(`src/components/Field·Pagination·CodeSelect`), 기본 스타일 `src/styles/ui.css`, 화면 `src/pages/cm/codes/`(목록·등록/상세·코드 패널·routes). 로그인 화면을 `sessionApi`로 연결하고 비밀번호 변경 화면(`/password`)을 추가. 옛 로그인 stub `src/api/auth.js` 삭제. `OfficeShell`에 `homeTo`·`onLogout`·`menuNote` prop 추가(기본값은 예전과 같음).
+- 규칙 문서: `docs/react-screen-template.md` v1.1 7.1절(기준 업무 화면 구성·화면 규칙·새 화면 만들기 순서).
+- 검증: `npm run build` 통과. 임시 PostgreSQL(5543)·office-app(8180)·vite(5183)로 브라우저에서 로그인 → 첫 로그인 비밀번호 변경(정책 오류 표시 포함) → 목록·검색·정렬 → 그룹 등록(형식·필수·중복 오류) → 코드 추가·사용 중지 → 없는 그룹 404 → 권한 회수 후 저장 403(버튼 사라짐) → 로그아웃 → `next`로 복귀 확인.
+- Cursor 할 일: 기준 화면 디자인 다듬기(`ui.css` 클래스는 유지), 정식 버튼·입력·표 컴포넌트 선정 시 `ui-*`를 대체.
+- 미확정: 엑셀 내보내기, 화면 이탈 시 작성 중 확인, 동시 수정 충돌 표시.
+- 후속: 견적 준비(슬라이스 1, 자료 없이 가능한 부분)를 이 템플릿 기준으로 진행.
+
+
 ## 2026-12-18 API 공통 규약·메뉴 권한 검사·공통코드 관리 API (Claude, 브랜치 `claude/project-thread-8d7qbq`)
 
 - 규칙 문서: `docs/api-guide.md`(화면-백엔드 연계 표준 + 백엔드 CRUD 규칙, 확정 v1.0), 결정 `docs/decisions.md` D-API-1~11, 계약 `docs/api/office-code.openapi.yaml`(신규)·`office-auth.openapi.yaml` 0.2.0.
