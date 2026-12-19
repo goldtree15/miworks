@@ -7,6 +7,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError, fieldErrorMap } from '../api/client.js'
 import { sessionApi } from '../api/session.js'
 import { loginPath, useSession } from '../app/session.jsx'
+import PasswordInput from '../components/PasswordInput.jsx'
 import AuthLayout from '../layouts/AuthLayout.jsx'
 import './LoginPage.css'
 
@@ -77,21 +78,21 @@ export default function PasswordChangePage() {
         <label className="field-label" htmlFor="cur-pw">
           현재 비밀번호
         </label>
-        <input className="inp" id="cur-pw" type="password" autoComplete="current-password"
+        <PasswordInput id="cur-pw" autoComplete="current-password"
           value={form.currentPassword} onChange={set('currentPassword')} />
         {errors.currentPassword ? <p className="field-error">{errors.currentPassword}</p> : null}
 
         <label className="field-label" htmlFor="new-pw">
           새 비밀번호
         </label>
-        <input className="inp" id="new-pw" type="password" autoComplete="new-password"
+        <PasswordInput id="new-pw" autoComplete="new-password"
           value={form.newPassword} onChange={set('newPassword')} />
         {errors.newPassword ? <p className="field-error">{errors.newPassword}</p> : null}
 
         <label className="field-label" htmlFor="new-pw2">
           새 비밀번호 확인
         </label>
-        <input className="inp" id="new-pw2" type="password" autoComplete="new-password"
+        <PasswordInput id="new-pw2" autoComplete="new-password"
           value={form.confirm} onChange={set('confirm')} />
         {errors.confirm ? <p className="field-error">{errors.confirm}</p> : null}
 
