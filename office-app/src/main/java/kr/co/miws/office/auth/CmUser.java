@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * 공통 사용자 마스터 {@code tb_cm_user_m} 중 로그인에 필요한 컬럼만 매핑한다.
- * 사번·휴대전화는 ID·비밀번호 찾기용으로 table/V11에서 추가했다. 그 밖의 사원관리 확장 컬럼은 사원등록 슬라이스에서 추가한다.
+ * 사번·휴대전화는 ID·비밀번호 찾기용으로 table/V1에 있다. 그 밖의 사원관리 확장 컬럼은 사원등록 슬라이스에서 추가한다.
  * 일시는 KST(Asia/Seoul) 벽시계 시각으로 저장한다(hibernate.jdbc.time_zone: Asia/Seoul).
  */
 @Entity
