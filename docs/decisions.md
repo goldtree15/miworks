@@ -175,3 +175,18 @@
 | D-NAME-11 | 문의 API 필드 | 확정 | `homepage-inquiry.openapi.yaml` 0.3.0: 요청 `inquiryDesc` → `inquiryCont`(컬럼 `inquiry_cont`), 응답 `receivedAt` → `regDt`(컬럼 `reg_dt`). 길이 제한을 DB 컬럼과 같게(api-guide 12장): `email` 254, `budgetDesc`·`hopeDesc` 1000, `inquiryCont` 4000. homepage-web은 아직 이 API를 부르지 않아 화면 영향 없음. API 계약 담당(Cursor) 검수 필요 |
 | D-NAME-12 | `_no` 정의 | 확정 | `_no`는 우리가 채번한 번호에 더해 **외부 기관이 발급한 등록번호**(사업자등록번호 등)도 쓴다. `tb_erp_customer_m.biz_reg_no`는 그대로 둔다(마이그레이션 없음). 전화번호는 등록번호가 아니라 계속 `_tel` |
 | D-NAME-13 | 배열 필드 이름 | 확정 | 같은 컬럼 값의 목록은 **원소 컬럼 camelCase 복수형**(api-guide 3장 v1.3). `LoginUser.roles`·`modules` → `roleCds`·`moduleCds`(`office-auth.openapi.yaml` 0.5.0, 백엔드·office-web 함께). `originQuoteNos`는 이미 맞음. 세션 객체 `LoginUser` serialVersionUID 3으로 올림(기존 세션은 다시 로그인) |
+
+## 2026-12-19 거래처·브랜드 관리 설계 (P1-12)
+
+설계: `docs/customer-table-design.md` · 의도: `docs/intent/customer-management.md`. 구현(V8 수정·API) 전 설계 확정.
+
+| # | 항목 | 상태 | 내용 |
+|---|---|---|---|
+| D-ERP-23 | 담당자 | 확정 | 거래처 담당자는 `tb_erp_customer_contact_s`(1:N). 등록 때 1명, 이후 추가·수정·사용중지. 마스터 `contact_nm`·`contact_tel`은 옮기고 삭제 |
+| D-ERP-24 | 거래처 코드 | 확정 | 서버 자동 발급. 구분+연도 2자리+순번 3자리(`B26001` 사업자, `P26001` 개인), 해마다 1부터. 공통 채번 `numbering_tp='CUSTOMER'`, `sub_tp`=B/P |
+| D-ERP-25 | 대표 이메일 | 확정 | 거래처에 `email`(세금계산서 발행용). 담당자 이메일은 담당자 테이블에 따로 |
+| D-ERP-26 | 사업자 검증 | 확정 | 시안의 "진위 확인"을 **"검증"**으로. 국세청 사업자등록정보 진위확인·상태조회 공개 API(공공데이터포털, 홈택스 연동 아님). 개업일자 `open_date`, 결과 `biz_valid_yn`·`biz_sts`·`biz_verify_dt` 추가. 검증 필수 여부 미확정(제안: 필수 아님) |
+| D-ERP-27 | 브랜드 | 확정 | A안: 거래처 상세 화면의 브랜드 탭(별도 메뉴 없음). `tb_erp_brand_m`, 코드 `BR`+연도+순번(`BR26001`). 수주사업은 `brand_nm` 자유 입력 대신 `brand_cd`로 브랜드를 고른다(REQ-ERP-011 브랜드 목록 관리로 닫음) |
+| D-ERP-28 | 홈페이지 파트너 | 확정 | 홈페이지 파트너사에는 브랜드가 아니라 **거래처**가 나온다. 노출 여부·표시명·영문 표시명·순서·로고 대체 텍스트는 거래처 컬럼, 분류는 `tb_erp_customer_partner_s`(복수 선택), 로고는 `tb_erp_customer_file_s`. 사업자 거래처만 노출. 공개 API(`homepage-app`)도 P1-12 범위 (D-HP-2 구체화) |
+| D-ERP-29 | 파트너 분류 | 확정 | 공통코드 `PARTNER_TP`: `COSM` 코스메틱·뷰티, `IT` IT·전자, `FASH` 패션, `ETC` 기타. 영문판 표기는 Beauty & Cosmetics · Tech & Electronics · Fashion · Lifestyle & Culture(화면 문구) |
+| D-ERP-30 | 개인 거래처 | 보류 | 주민등록번호 저장·가림·암호화는 다시 검토. 이번 설계에 컬럼 없음 |

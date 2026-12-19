@@ -1,5 +1,22 @@
 # handoff
 
+## 2026-12-19 거래처·브랜드 관리 설계 확정 (Claude, 브랜치 `claude/project-thread-khmbog`, WBS P1-12)
+
+- 상태: **설계만 확정**. 마이그레이션(table/V8 수정)·API·화면은 아직 없다. 역할: 테이블·백엔드 API·OpenAPI는 Claude, React 화면은 Cursor.
+- 문서: 설계 `docs/customer-table-design.md`, 의도 `docs/intent/customer-management.md`, 결정 `docs/decisions.md` D-ERP-23~30.
+- 테이블: `tb_erp_customer_m` 변경(대표 전화·대표 이메일·비고·개업일자·검증 결과 3개·홈페이지 노출 5개 추가, 담당자 컬럼 삭제, 사업자등록번호 UNIQUE), 신규 `tb_erp_customer_contact_s`(담당자)·`tb_erp_customer_partner_s`(파트너 분류 복수)·`tb_erp_customer_file_s`(홈페이지 로고)·`tb_erp_brand_m`(브랜드). `tb_erp_business_m.brand_nm` → `brand_cd`.
+- 코드: 거래처 `B26001`·`P26001`, 브랜드 `BR26001`(구분/BR + 연도 2자리 + 순번 3자리, 해마다 1부터). 사용자는 입력하지 않는다.
+- **Cursor가 알아야 할 화면 변화** (ERP 시안 `customers.html` 대비):
+  - 거래처 유형(사업자/개인) 선택 추가, 등록 뒤 변경 불가. 거래처 코드 입력 칸 없음(저장 후 표시).
+  - 사업자등록번호 옆 버튼 이름 "진위 확인" → **"검증"**. 개업일자 입력 칸 추가(검증에 필요). 검증 결과(일치 여부·계속/휴업/폐업·검증 일시) 표시.
+  - 담당자: 등록 때 1명(이름·연락처·이메일·설명), 상세 화면에서 여러 명 추가·수정·사용중지. 목록에서는 가림.
+  - 브랜드 탭(거래처 상세): 브랜드명·영문명·설명, 추가·사용중지. 개인 거래처는 브랜드 없음. 수주사업 등록 화면은 거래처를 고른 뒤 그 거래처의 브랜드를 고른다(자유 입력 없음).
+  - 홈페이지 파트너 영역(사업자만): 노출 여부(기본 안 함), 분류 체크 박스 복수(코스메틱·뷰티/IT·전자/패션/기타, 노출하려면 1개 이상), 표시명·영문 표시명, 순서, 로고(저장 후 업로드)·대체 텍스트.
+  - 목록: 사용처 필터(대상회사·매입처·매출처, 사용 이력에서 계산), 엑셀 다운로드.
+  - homepage-web 파트너사 페이지: 공개 API(`GET /api/public/partners`)가 생기면 고정 데이터 대신 연결. 분류 코드 → 문구 매핑은 화면에서(영문 `ETC` = Lifestyle & Culture).
+- 다음 할 일(Claude): V8·공통코드 시드 수정과 로컬 DB 초기화, 명명규칙 등록(`contact`·`brand`·`partner`), 거래처·브랜드 API와 공개 파트너 API, OpenAPI 명세. API 계약은 명세가 나오면 Cursor 검수.
+- 미확정: 검증 필수 여부, 로고 공개 제공 경로, 개인 거래처 주민등록번호(보류).
+
 ## 2026-12-19 명명규칙 비준수 정리 (Claude, 브랜치 `claude/project-thread-mimr6u`)
 
 - 점검(Flyway 번호 재정렬 전): table/V1~V10, data/V1~V7, `docs/api/*.openapi.yaml`을 db-naming-rules v1.2·api-guide v1.1로 점검. DB 컬럼은 모두 규칙에 맞아 마이그레이션 변경 없음.
