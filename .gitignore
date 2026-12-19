@@ -29,3 +29,6 @@ Thumbs.db
 
 # Local dev scripts state
 .dev/
+
+# Local file storage (첨부파일 로컬 저장소)
+data/files/

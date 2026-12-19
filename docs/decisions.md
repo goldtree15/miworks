@@ -21,7 +21,7 @@
 
 ### 범위 밖(이번에 하지 않음)
 - 담당자 알림 메일, 카카오톡 알림
-- 첨부파일(table/V7에서도 범위 밖)
+- ~~첨부파일~~ → 2026-12-19 반영(D-FILE-1~6)
 - 그룹웨어 문의함(목록·상세·상태 변경·답장 메일)
 - 1년 경과 개인정보 파기 배치(expire_dt, pi_del_yn)
 - CAPTCHA
@@ -145,3 +145,23 @@
 | D-MIG-1 | 적용된 파일 규칙 | 확정 | 운영·공유 DB가 생기기 전에는 기존 Flyway 파일을 고치고 로컬 DB를 초기화한다. 생긴 뒤에는 적용된 파일을 고치지 않고 새 버전만 추가한다. D-NAME-10·D-ERP-20처럼 매번 예외로 두지 않고 이 규칙 하나로 정한다. |
 | D-MIG-2 | 통합·번호 재정렬 | 확정 | 폴더마다 빈 번호 없이 다시 매긴다(B안, table/data 번호를 업무별로 맞추지 않음). 결과 table V1~V8, data V1~V5. 빈 기준선 삭제, 사용자 테이블 ALTER(옛 table/V9, ID·비밀번호 찾기 V11)는 table/V1 CREATE에, 테스트 비밀번호(옛 data/V4)는 data/V1에 합침. 대응표는 `db-migration.md`. |
 | D-MIG-3 | 한글 COMMENT 필수 | 확정 | 테이블과 모든 컬럼(기본 컬럼 포함)에 한글 COMMENT를 단다. 누락은 `office-app` `TableCommentMigrationTest`가 잡는다(Flyway 이력 테이블 제외). |
+
+## 2026-12-19 홈페이지 문의 첨부
+
+근거: `docs/intent/homepage-attachment.md`(검토안 → GoldTree 결정 2026-12-19: 구현까지, 나머지는 추천안). 요구사항 REQ-HP-020.
+
+| # | 항목 | 상태 | 내용 |
+|---|---|---|---|
+| D-FILE-1 | 업로드 방식 | 확정 | 같은 `POST /api/public/inquiries`가 첨부 있으면 `multipart/form-data`(part `inquiry`=JSON, part `files`=파일)를 받는다. 첨부 없는 JSON 요청도 그대로 받는다. 임시 업로드 API·사전 서명 URL은 두지 않는다. 순서: 횟수 제한 → 허니팟(파일도 저장 안 함) → 입력·첨부 검증 → 저장소 쓰기 → DB 한 트랜잭션. DB가 실패하면 쓴 파일을 지운다. |
+| D-FILE-2 | 개수·크기 | 확정 | 최대 3개, 합계 20MB(`miworks.inquiry.attachment.*`). 서버 multipart 상한은 파일 20MB·요청 21MB, 넘으면 413 `PAYLOAD_TOO_LARGE`. 앞단 Nginx·로드밸런서도 같은 상한으로 맞춘다(운영 구성 때). |
+| D-FILE-3 | 허용 형식 | 확정 | pdf, jpg, jpeg, png, doc, docx, xls, xlsx, ppt, pptx, hwp, hwpx. zip 등 압축·실행파일·svg·html은 받지 않는다. 확장자 + 파일 시그니처를 함께 확인한다(pdf·jpeg·png 매직 바이트, doc·xls·ppt·hwp는 OLE2, docx·xlsx·pptx는 zip 안 `[Content_Types].xml`, hwpx는 zip 안 `mimetype`). 라이브러리(Tika)는 쓰지 않고 `common` `AttachmentType`에 둔다. |
+| D-FILE-4 | 바이러스 검사 | 확정 | 1차는 하지 않는다. 대신 형식 검사, 저장 이름 UUID, 다운로드는 `Content-Disposition: attachment`·`nosniff`로만 내린다(다운로드 API는 문의함 슬라이스). 필요해지면 ClamAV를 붙인다. |
+| D-FILE-5 | 테이블 | 확정 | 공통 `tb_cm_file_m`(파일 메타) + 업무별 연결 `_s`(이번 `tb_hp_inquiry_file_s`). table/V9. 원래 파일명은 개인정보 파기 대상(`file_nm` NULL 허용). MIME은 저장하지 않고 확장자로 정한다. |
+| D-FILE-6 | 저장소 | 제안 | `common` `FileStorage` 인터페이스, 지금 구현은 로컬 디스크(`miworks.file.local-root`, 환경 변수 `MIWORKS_FILE_ROOT`, 기본 `data/files`). 경로 `hp/inquiry/yyyy/MM/{file_key}`. 운영 Object Storage(S3 호환) 구현은 저장소 계약(C-4) 뒤에 추가한다. 운영에서 로컬 디스크를 쓰면 컨테이너 밖 볼륨이어야 한다. |
+
+### 범위 밖(이번에 하지 않음)
+- 그룹웨어 문의함의 첨부 목록·다운로드 API(권한 검사, 감사 로그)
+- 개인정보 파기 배치에서 첨부 실제 삭제(`del_yn`, `file_nm` NULL)
+- 고아 파일 정리 배치(DB 저장 실패 후 삭제까지 실패한 경우)
+- Object Storage 구현, 바이러스 검사, 미리보기·썸네일
+- 담당자 알림 메일의 첨부 표시(D-INQ-7)

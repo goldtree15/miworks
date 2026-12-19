@@ -1,7 +1,7 @@
 -- 홈페이지 문의 접수 마스터. (공통코드 시드는 data/V2__hp_inquiry_code.sql)
 -- 설계: docs/homepage-inquiry-table-design.md · 규칙: docs/db-naming-rules.md
 -- 선행: table/V2 tb_cm_code_m / tb_cm_code_d
--- Out of scope: 첨부, 그룹웨어 문의함.
+-- 첨부는 table/V9(tb_cm_file_m, tb_hp_inquiry_file_s). Out of scope: 그룹웨어 문의함.
 
 CREATE TABLE tb_hp_inquiry_m (
     seq              BIGINT         GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -39,7 +39,7 @@ CREATE INDEX ix_hp_inquiry_reg_dt ON tb_hp_inquiry_m (reg_dt);
 CREATE INDEX ix_hp_inquiry_expire ON tb_hp_inquiry_m (expire_date);
 CREATE INDEX ix_hp_inquiry_pi_expire ON tb_hp_inquiry_m (pi_del_yn, expire_date);
 
-COMMENT ON TABLE tb_hp_inquiry_m IS '홈페이지 문의접수 마스터. 문의자≠사내 로그인 사용자. 첨부 Out of scope';
+COMMENT ON TABLE tb_hp_inquiry_m IS '홈페이지 문의접수 마스터. 문의자≠사내 로그인 사용자. 첨부는 tb_hp_inquiry_file_s로 연결';
 COMMENT ON COLUMN tb_hp_inquiry_m.inquiry_no IS '접수번호. INQ-YYYYMMDD-NNNN(제안·미확정), 공통 채번 tb_cm_numbering_m(numbering_tp=INQ)';
 COMMENT ON COLUMN tb_hp_inquiry_m.lang_tp IS 'LANG_TP: KO/EN (제출 화면 언어)';
 COMMENT ON COLUMN tb_hp_inquiry_m.inquiry_tp IS 'INQ_TP: VMD/POPUP/EXHIB/GRAPHIC/VIDEO/ETC';

@@ -5,6 +5,11 @@ spring:
     hikari:
       # 시간 기준 KST(db-naming-rules §2.7): DB 기본값 CURRENT_TIMESTAMP·CURRENT_DATE도 KST가 되게 접속 세션 timezone을 맞춘다(운영 Cloud DB 포함).
       connection-init-sql: SET TIME ZONE 'Asia/Seoul'
+  # 문의 첨부: 합계 20MB(miworks.inquiry.attachment). 서버 상한은 문의 JSON 몫을 더해 조금 크게 둔다. 넘으면 413 PAYLOAD_TOO_LARGE
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
   profiles:
     default: local
 
@@ -26,6 +31,13 @@ miworks:
       enabled: true
       max-requests: 5
       window: 10m
+    # 첨부 개수·크기 합계(확정 2026-12-19, docs/intent/homepage-attachment.md)
+    attachment:
+      max-count: 3
+      max-total-size: 20MB
+  # 첨부파일 저장소: 로컬 디스크 루트. 운영 Object Storage 구현은 저장소 계약(C-4) 뒤에 추가한다
+  file:
+    local-root: ${MIWORKS_FILE_ROOT:data/files}
 
 ---
 spring:
