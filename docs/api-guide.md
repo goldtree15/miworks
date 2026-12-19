@@ -261,7 +261,7 @@ DB 이름·타입 규칙은 [`db-naming-guide.md`](db-naming-guide.md), 결정 �
 - `GET /api/codes/{groupCd}` (로그인한 누구나) → 사용 중인 코드만, 정렬 순서대로 `{ items: [{ codeCd, codeNm }] }`. 그룹이 없거나 중지면 404.
 - 화면은 선택 상자·표시 라벨을 이 API로 만든다. 코드 값을 화면 코드에 하드코딩하지 않는다(상태 흐름 분기에 쓰는 값은 예외가 아니라 계약 문서에 명시된 값으로 비교).
 - 여부 표시도 `YN_CD`(`Y` 예 / `N` 아니오)를 쓴다.
-- 현재 시드 그룹: `YN_CD`, `SYS_CD`(CM/GW/ERP/HP), `NUMBERING_TP`(INQ), `LANG_TP`, `INQ_STS`, `INQ_TP`, 견적 슬라이스 `QUOTE_STS`·`QUOTE_TP`·`SUPPL_TP`·`LINE_TP`·`PROJECT_CLS1_TP`·`PROJECT_CLS2_TP`·`CUSTOMER_TP`(data/V7). 보류: `MENU_TP`, `AUDIT_TP`.
+- 현재 시드 그룹: `YN_CD`, `SYS_CD`(CM/GW/ERP/HP), `NUMBERING_TP`(INQ), `LANG_TP`, `INQ_STS`, `INQ_TP`, 견적 슬라이스 `QUOTE_STS`·`QUOTE_TP`·`SUPPL_TP`·`LINE_TP`·`PROJECT_CLS1_TP`·`PROJECT_CLS2_TP`·`CUSTOMER_TP`(data/V5). 보류: `MENU_TP`, `AUDIT_TP`.
 - 관리 API(`/api/code-groups/**`)는 메뉴 `CM_CODE` 권한이 필요하다(시드: `ADMIN` 역할 조회·등록·수정).
 
 ---
