@@ -3,6 +3,10 @@ import { AppRoot, OfficeRoute } from './app/session.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import PasswordChangePage from './pages/PasswordChangePage.jsx'
+import IdFindGuidePage from './pages/IdFindGuidePage.jsx'
+import IdFindPage from './pages/IdFindPage.jsx'
+import PasswordFindGuidePage from './pages/PasswordFindGuidePage.jsx'
+import PasswordFindPage from './pages/PasswordFindPage.jsx'
 import SampleAuthPage from './pages/SampleAuthPage.jsx'
 import SampleOfficePage from './pages/SampleOfficePage.jsx'
 import SamplePage from './pages/SamplePage.jsx'
@@ -35,6 +39,10 @@ const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/password', element: <PasswordChangePage /> },
+      { path: '/password/find', element: <PasswordFindPage /> },
+      { path: '/password/find/guide', element: <PasswordFindGuidePage /> },
+      { path: '/id/find', element: <IdFindPage /> },
+      { path: '/id/find/guide', element: <IdFindGuidePage /> },
       { path: '/sample', element: <SamplePage /> },
       { path: '/sample/auth', element: <SampleAuthPage /> },
       { path: '/sample/office', element: <SampleOfficePage /> },
