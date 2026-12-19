@@ -37,6 +37,7 @@ export function ContactPage() {
   const [inquiryTp, setInquiryTp] = useState(INQUIRY_TYPE_CODES[0])
   const [consent, setConsent] = useState(false)
   const [fileCount, setFileCount] = useState(0)
+  const [fileNames, setFileNames] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState(null)
 
@@ -67,6 +68,7 @@ export function ContactPage() {
       setInquiryTp(INQUIRY_TYPE_CODES[0])
       setConsent(false)
       setFileCount(0)
+      setFileNames([])
       setResult({ status: 'success', inquiryNo: response.inquiryNo, receivedAt: response.receivedAt })
       return
     }
@@ -271,7 +273,7 @@ export function ContactPage() {
             </div>
             <div className="field">
               <label htmlFor="inquiry-files">{f.file}</label>
-              <label className="file" htmlFor="inquiry-files">
+              <div className="file">
                 <b>{f.fileBtn}</b>
                 <span>
                   {f.fileHint}
@@ -283,9 +285,20 @@ export function ContactPage() {
                   name="files"
                   multiple
                   accept={ATTACHMENT_ACCEPT}
-                  onChange={(e) => setFileCount(e.target.files ? e.target.files.length : 0)}
+                  onChange={(e) => {
+                    const files = e.target.files ? Array.from(e.target.files) : []
+                    setFileCount(files.length)
+                    setFileNames(files.map((file) => file.name).filter(Boolean))
+                  }}
                 />
-              </label>
+              </div>
+              {fileNames.length > 0 ? (
+                <ul className="file-names">
+                  {fileNames.map((name, index) => (
+                    <li key={`${index}-${name}`}>{name}</li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
             <label className="consent">
               <input
