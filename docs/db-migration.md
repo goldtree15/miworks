@@ -83,7 +83,7 @@ office-app 기동 시 Flyway를 두 번 실행한다 (`common` 모듈 `kr.co.miw
 ```
 # office-app을 멈춘 뒤
 docker exec miworks-postgres psql -U miworks -d miworks -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-# office-app 기동 → 그 시점의 table 전체, data 전체 적용 (2026-12-19 기준 table V1~V8, data V1~V5)
+# office-app 기동 → 그 시점의 table 전체, data 전체 적용 (2026-12-19 기준 table V1~V9, data V1~V5)
 ```
 
 또는 볼륨째 지우기: `docker compose -f docker/docker-compose.yml down -v` 후 다시 `up -d`.

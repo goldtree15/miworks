@@ -1,5 +1,15 @@
 # handoff
 
+## 2026-12-19 홈페이지 문의 첨부파일 (Claude, 브랜치 `claude/project-thread-93s4jb`, Flyway 정리 브랜치 `claude/project-thread-oozwf4` 위에서 작업)
+
+- 의도·설계: `docs/intent/homepage-attachment.md`(확정). 결정 D-FILE-1~6: multipart 한 번에 제출, 최대 3개·합계 20MB, pdf·jpg·jpeg·png·doc(x)·xls(x)·ppt(x)·hwp(x)만(확장자 + 시그니처), 바이러스 검사 없음(1차), 공통 `tb_cm_file_m` + 업무별 `_s`, 저장소는 로컬 디스크(Object Storage는 C-4 뒤).
+- 마이그레이션: table/V9 `V9__cm_file_m.sql`(`tb_cm_file_m`, `tb_hp_inquiry_file_s`, 모든 컬럼 한글 COMMENT). table/V6 주석의 "첨부 Out of scope" 문구를 고쳤다(체크섬 변경, Flyway 정리 브랜치와 같이 로컬 DB 1회 초기화로 해결).
+- 코드: `common` `file`(AttachmentType·FileStorage·LocalFileStorage·FileService·CmFile·FileConfig), `ErrorCode.PAYLOAD_TOO_LARGE`(413), `FieldErrorCode` `TOO_MANY_FILES`·`FILE_TOO_LARGE`·`FILE_TYPE_NOT_ALLOWED`. `homepage-app` multipart 접수(`InquiryController.submitWithFiles`), `InquiryAttachments`, `HpInquiryFile`, 413 전역 처리. 설정 `miworks.inquiry.attachment.*`, `miworks.file.local-root`(환경 변수 `MIWORKS_FILE_ROOT`, 기본 `data/files`, .gitignore 추가), `spring.servlet.multipart` 20MB/21MB.
+- 문서: OpenAPI `homepage-inquiry` v0.2.0, api-guide v1.2, db-naming-rules v1.4(도메인 `FILE_EXT`·`FILE_PATH`·`FILE_SIZE`, `HASH` 용도), requirements v1.4, db-migration(table V1~V9), decisions 2026-12-19 홈페이지 문의 첨부.
+- 테스트: `InquiryAttachmentApiTest` 11건 + 기존 `InquiryApiTest` 11건 통과, office-app 전체(COMMENT 검사 포함) 통과.
+- 화면(Cursor 할 일): 문의 화면 API 연결(`homepage-web/src/api/inquiries.js`, `ContactPage.jsx`)은 메인 체크아웃 develop에 커밋 안 된 작업으로만 있어 건드리지 않았다. 연결할 때 첨부가 있으면 `FormData`에 `inquiry`(JSON Blob, `application/json`)와 `files`(최대 3개)를 넣어 보내고, 400 필드 `files`·413 `PAYLOAD_TOO_LARGE`를 문구로 보여 준다. `input accept`는 안내용(서버가 최종 검사).
+- 범위 밖: 문의함 첨부 다운로드 API(권한·감사 `VIEW_PI`), 개인정보 파기 시 첨부 삭제, 고아 파일 정리 배치, Object Storage 구현, ClamAV.
+
 ## 2026-12-19 Flyway 정리·COMMENT 채우기 (Claude, 브랜치 `claude/project-thread-oozwf4`)
 
 - COMMENT: 빠져 있던 컬럼 COMMENT 164개를 각 테이블을 만든 SQL에 직접 넣었다. 누락 검사 `TableCommentMigrationTest` 추가(D-MIG-3).

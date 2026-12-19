@@ -5,6 +5,8 @@ plugins {
 dependencies {
     api 'org.springframework.boot:spring-boot-starter-data-jpa'
     api 'org.springframework.boot:spring-boot-starter-validation'
+    // 첨부파일 공통 처리(FileService)가 MultipartFile을 받는다. 웹 모듈은 각 앱이 가진다.
+    compileOnly 'org.springframework:spring-web'
     api 'org.flywaydb:flyway-core'
     api 'org.flywaydb:flyway-database-postgresql'
     runtimeOnly 'org.postgresql:postgresql'

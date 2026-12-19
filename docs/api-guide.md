@@ -1,6 +1,6 @@
 # API·백엔드 공통 규칙 가이드 (화면 개발자·공동작업자·유지보수 담당자용)
 
-버전: **v1.1** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.2** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
 
 상태: **확정, 2026-12-18**. 사내 API(`office-app`)의 화면-백엔드 연계 표준과 백엔드 CRUD 구현 규칙이다.
 1부는 화면(office-web, Cursor) 쪽이 API를 부를 때, 2부는 백엔드에 새 기능을 만들 때, 3부는 리뷰할 때 본다.
@@ -81,6 +81,7 @@ DB 이름·타입 규칙은 [`db-naming-guide.md`](db-naming-guide.md), 결정 �
 | 403 | 권한 없음·CSRF·비밀번호 변경 필요 | `ACCESS_DENIED`, `CSRF_INVALID`, `PASSWORD_CHANGE_REQUIRED` |
 | 404 | 대상 없음 | `NOT_FOUND` |
 | 409 | 업무 키 중복·지금 상태에서 할 수 없는 요청 | `DUPLICATE_KEY`, `INVALID_STATE` |
+| 413 | 업로드 요청 크기 초과 | `PAYLOAD_TOO_LARGE` |
 | 500 | 서버 오류 | `INTERNAL_ERROR` |
 
 ---
@@ -142,6 +143,7 @@ DB 이름·타입 규칙은 [`db-naming-guide.md`](db-naming-guide.md), 결정 �
 | `METHOD_NOT_ALLOWED` | 405 | 개발 오류 |
 | `DUPLICATE_KEY` | 409 | `fieldErrors`(code `DUPLICATE`)를 입력칸에 표시 |
 | `INVALID_STATE` | 409 | 다른 사람이 먼저 상태를 바꾼 경우가 많다. `message` 알림 후 대상을 다시 조회 |
+| `PAYLOAD_TOO_LARGE` | 413 | (homepage 문의 첨부) 요청 전체가 서버 상한을 넘음. 첨부 크기 안내 |
 | `ACCOUNT_LOCKED` | 423 | 로그인 화면에 `message` |
 | `RATE_LIMITED` | 429 | (homepage 문의) 잠시 후 재시도 안내 |
 | `INTERNAL_ERROR` | 500 | 일반 오류 알림 |
@@ -157,6 +159,9 @@ DB 이름·타입 규칙은 [`db-naming-guide.md`](db-naming-guide.md), 결정 �
 | `OUT_OF_RANGE` | 숫자 범위 밖(`page`, `size`, `sortOrd` 등) |
 | `DUPLICATE` | 같은 업무 키가 이미 있음 |
 | `CONSENT_REQUIRED` | 동의 필요(homepage 문의) |
+| `TOO_MANY_FILES` | 첨부 개수 초과(homepage 문의, 필드 `files`) |
+| `FILE_TOO_LARGE` | 첨부 크기 합계 초과 또는 빈 파일(homepage 문의, 필드 `files`) |
+| `FILE_TYPE_NOT_ALLOWED` | 허용하지 않는 첨부 형식: 확장자 또는 내용(homepage 문의, 필드 `files`) |
 
 ---
 
@@ -472,3 +477,4 @@ API·화면 연계
 |---|---|---|
 | v1.0 | 2026-12-18 | 확정 (GoldTree 2026-12-18 지정). 버전 표기 시작(2026-12-18) |
 | v1.1 | 2026-12-19 | 9장 시드 그룹 목록에 견적 슬라이스 그룹 추가. 2장 상태 전이 URL 확정, 4장 오류 코드 `INVALID_STATE` 추가 |
+| v1.2 | 2026-12-19 | 4장 오류 코드 `PAYLOAD_TOO_LARGE`(413), 필드 오류 코드 `TOO_MANY_FILES`·`FILE_TOO_LARGE`·`FILE_TYPE_NOT_ALLOWED` 추가(홈페이지 문의 첨부) |

@@ -15,5 +15,11 @@ public enum FieldErrorCode {
     /** 같은 키가 이미 있음 */
     DUPLICATE,
     /** 동의 필요(홈페이지 문의) */
-    CONSENT_REQUIRED
+    CONSENT_REQUIRED,
+    /** 첨부 개수 초과(홈페이지 문의) */
+    TOO_MANY_FILES,
+    /** 첨부 크기 합계 초과 또는 빈 파일(홈페이지 문의) */
+    FILE_TOO_LARGE,
+    /** 허용하지 않는 첨부 형식: 확장자 또는 내용(홈페이지 문의) */
+    FILE_TYPE_NOT_ALLOWED
 }

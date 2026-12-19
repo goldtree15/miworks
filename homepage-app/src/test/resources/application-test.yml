@@ -12,3 +12,8 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration/table
+
+miworks:
+  file:
+    # 테스트 첨부는 임시 폴더에 쓴다
+    local-root: ${java.io.tmpdir}/miworks-test-files
