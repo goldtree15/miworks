@@ -187,6 +187,6 @@
 | D-ERP-25 | 대표 이메일 | 확정 | 거래처에 `email`(세금계산서 발행용). 담당자 이메일은 담당자 테이블에 따로 |
 | D-ERP-26 | 사업자 검증 | 확정 | 시안의 "진위 확인"을 **"검증"**으로. 국세청 사업자등록정보 진위확인·상태조회 공개 API(공공데이터포털, 홈택스 연동 아님). 개업일자 `open_date`, 결과 `biz_valid_yn`·`biz_sts`·`biz_verify_dt` 추가. 검증 필수 여부 미확정(제안: 필수 아님) |
 | D-ERP-27 | 브랜드 | 확정 | A안: 거래처 상세 화면의 브랜드 탭(별도 메뉴 없음). `tb_erp_brand_m`, 코드 `BR`+연도+순번(`BR26001`). 수주사업은 `brand_nm` 자유 입력 대신 `brand_cd`로 브랜드를 고른다(REQ-ERP-011 브랜드 목록 관리로 닫음) |
-| D-ERP-28 | 홈페이지 파트너 | 확정 | 홈페이지 파트너사에는 브랜드가 아니라 **거래처**가 나온다. 노출 여부·표시명·영문 표시명·순서·로고 대체 텍스트는 거래처 컬럼, 분류는 `tb_erp_customer_partner_s`(복수 선택), 로고는 `tb_erp_customer_file_s`. 사업자 거래처만 노출. 공개 API(`homepage-app`)도 P1-12 범위 (D-HP-2 구체화) |
+| D-ERP-28 | 홈페이지 파트너 | 확정 | 홈페이지 파트너사에는 브랜드가 아니라 **거래처**가 나온다. 거래처명을 그대로 쓰고 홈페이지 표시명은 따로 두지 않는다. 노출 여부·순서·로고 대체 텍스트·영문명(`customer_en_nm`)은 거래처 컬럼, 분류는 `tb_erp_customer_partner_s`(복수 선택), 로고는 `tb_erp_customer_file_s`. 사업자 거래처만 노출. 공개 API(`homepage-app`)도 P1-12 범위 (D-HP-2 구체화) |
 | D-ERP-29 | 파트너 분류 | 확정 | 공통코드 `PARTNER_TP`: `COSM` 코스메틱·뷰티, `IT` IT·전자, `FASH` 패션, `ETC` 기타. 영문판 표기는 Beauty & Cosmetics · Tech & Electronics · Fashion · Lifestyle & Culture(화면 문구) |
 | D-ERP-30 | 개인 거래처 | 보류 | 주민등록번호 저장·가림·암호화는 다시 검토. 이번 설계에 컬럼 없음 |

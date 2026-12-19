@@ -37,7 +37,7 @@ tb_erp_customer_m (거래처)
 
 | 구분 | 내용 |
 |---|---|
-| `tb_erp_customer_m` (변경) | 추가 12개(대표 전화, 대표 이메일, 비고, 개업일자, 검증 결과 3개, 홈페이지 노출 5개), 담당자 컬럼 2개 삭제, 사업자등록번호 UNIQUE |
+| `tb_erp_customer_m` (변경) | 추가 11개(대표 전화, 대표 이메일, 비고, 개업일자, 검증 결과 3개, 홈페이지 노출 3개, 영문명 1개), 담당자 컬럼 2개 삭제, 사업자등록번호 UNIQUE |
 | `tb_erp_customer_contact_s` (신규) | 거래처 담당자 |
 | `tb_erp_brand_m` (신규) | 거래처별 브랜드 + 홈페이지 노출 항목 |
 | `tb_erp_customer_partner_s` (신규) | 거래처 파트너 분류(복수 선택) |
@@ -66,10 +66,9 @@ tb_erp_customer_m (거래처)
 | `biz_sts` | 사업자 상태 | VARCHAR(20) | Y | | **추가** | 공통코드 `BIZ_STS`: 계속·휴업·폐업. 마지막 검증 결과 |
 | `biz_verify_dt` | 사업자 검증 일시 | TIMESTAMP | Y | | **추가** | 마지막 검증 일시(KST) |
 | `hp_expose_yn` | 홈페이지 노출 여부 | VARCHAR(1) | N | `'N'` | **추가** | `Y`만 홈페이지 파트너사에 나옴. 게시 동의(H-5) 전에는 N |
-| `hp_disp_nm` | 홈페이지 표시명 | VARCHAR(100) | Y | | **추가** | 비우면 `customer_nm`. 홈페이지용 표기(예 영문 상호·약칭) |
-| `hp_disp_en_nm` | 홈페이지 영문 표시명 | VARCHAR(100) | Y | | **추가** | 영문판(H-14). 비우면 `hp_disp_nm` |
+| `customer_en_nm` | 거래처 영문명 | VARCHAR(100) | Y | | **추가** | 홈페이지 영문판(H-14)·영문 출력물. 비우면 `customer_nm`. 남길지 **확인 대기** |
 | `hp_sort_ord` | 홈페이지 표시 순서 | INTEGER | N | `0` | **추가** | 작을수록 앞 |
-| `hp_logo_alt_nm` | 로고 대체 텍스트 | VARCHAR(100) | Y | | **추가** | 명명규칙 §2.9(b)의 이름. 비우면 표시명 |
+| `hp_logo_alt_nm` | 로고 대체 텍스트 | VARCHAR(100) | Y | | **추가** | 명명규칙 §2.9(b)의 이름. 비우면 거래처명 |
 | ~~`contact_nm`~~ · ~~`contact_tel`~~ | 담당자 | | | | **삭제** | §3.1로 이동 |
 | `use_yn` · 공통 4컬럼 | | | N | | | 쓴 거래처는 삭제하지 않고 N |
 
@@ -216,7 +215,7 @@ homepage-app  GET /api/public/partners?lang=ko|en
   + 분류(tb_erp_customer_partner_s, use_yn='Y'), 로고(tb_erp_customer_file_s HP_LOGO, use_yn='Y')
 ```
 
-- 내보내는 값: 표시명(언어별: 영문 → `hp_disp_en_nm`, 비면 `hp_disp_nm`, 비면 `customer_nm`), 분류 코드 목록, 로고 URL(없으면 null → 화면이 텍스트 워드마크), 로고 대체 텍스트, 순서, 분류별 건수·전체 건수(D-HP-3).
+- 내보내는 값: 거래처명(`customer_nm`, 영문판은 `customer_en_nm`, 비면 `customer_nm`. 홈페이지용 표시명은 따로 두지 않는다), 분류 코드 목록, 로고 URL(없으면 null → 화면이 텍스트 워드마크), 로고 대체 텍스트, 순서, 분류별 건수·전체 건수(D-HP-3).
 - **내보내지 않는 값**: 거래처 코드, 사업자등록번호, 대표자, 개업일자, 주소, 전화, 이메일, 담당자 전부, 비고, 검증 결과, 브랜드.
 - 거래처를 사용중지하면 홈페이지에서도 빠진다.
 - 로고 이미지 공개 제공 경로는 첨부 저장소 구조에 맞춰 API 설계 때 정한다 — **미확정**.
