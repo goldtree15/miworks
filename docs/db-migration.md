@@ -1,6 +1,6 @@
 # Flyway 마이그레이션 규칙
 
-버전: **v1.0** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.1** · 확정: 2026-12-18 · 개정: 2026-12-19(적용된 파일 규칙, 통합·번호 재정렬) · 내용 추가·변경 시 버전업
 
 ## 위치와 폴더 구분
 
@@ -35,7 +35,35 @@ office-app 기동 시 Flyway를 두 번 실행한다 (`common` 모듈 `kr.co.miw
 
 ## 적용된 파일
 
-- 적용된 파일의 내용은 수정하지 않는다(체크섬 불일치로 기동 실패). 바꿀 것은 같은 폴더에 새 버전으로 추가한다.
+운영·공유 DB가 있는지에 따라 하나의 규칙으로 정한다(예외를 두지 않는다).
+
+- **운영·공유 DB가 생기기 전(지금):** 바꿀 것은 그 내용이 있는 기존 파일을 고친다. 합칠 수 있는 파일은 합치고, 폴더마다 빈 번호 없이 다시 매긴다. 체크섬이 바뀌므로 로컬 DB는 아래 「초기화」로 한 번 초기화한다.
+- **운영 또는 공유 개발 DB가 생긴 뒤:** 적용된 파일의 내용은 수정하지 않는다(체크섬 불일치로 기동 실패). 바꿀 것은 같은 폴더에 새 버전으로 추가한다.
+- 운영·공유 DB가 생기는 시점에 이 문서와 `docs/decisions.md`에 날짜를 남긴다.
+
+## 통합·번호 재정렬 (2026-12-19)
+
+컬럼만 더하던 ALTER 파일과 비어 있던 기준선을 합치거나 지우고, 폴더마다 V1부터 빈 번호 없이 다시 매겼다(`docs/decisions.md` D-MIG-1). 같은 때 모든 테이블·컬럼에 한글 COMMENT를 채웠고, 누락은 `office-app` `TableCommentMigrationTest`가 잡는다.
+
+| 폴더 | 옛 파일 | 새 파일 |
+|---|---|---|
+| table | V1__baseline (빈 기준선) | 삭제 |
+| table | V2__common_user_m + V9__cm_user_prev_password + V11__cm_user_account_find(ID·비밀번호 찾기) | V1__common_user_m |
+| table | V3__common_code | V2__common_code |
+| table | V4__common_menu_m | V3__common_menu_m |
+| table | V5__common_auth | V4__common_auth |
+| table | V6__common_audit_h | V5__common_audit_h |
+| table | V7__hp_inquiry_m | V6__hp_inquiry_m |
+| table | V8__cm_numbering_m | V7__cm_numbering_m |
+| table | V10__erp_quote | V8__erp_quote |
+| data | V1__baseline (no-op) | 삭제 |
+| data | V2__common_seed_user_role + V4__common_seed_test_password | V1__common_seed_user_role |
+| data | V3__hp_inquiry_code | V2__hp_inquiry_code |
+| data | V5__cm_code_seed_common | V3__cm_code_seed_common |
+| data | V6__cm_menu_code_admin | V4__cm_menu_code_admin |
+| data | V7__erp_quote_code | V5__erp_quote_code |
+
+**기존 로컬 DB는 한 번 초기화해야 한다.** 아래 「초기화」 명령 뒤 office-app을 기동하면 table V1~V8, data V1~V5가 적용된다.
 
 ## 기존 로컬 DB 전환 (2026-12-17 폴더별 넘버링 전환)
 
@@ -55,12 +83,14 @@ office-app 기동 시 Flyway를 두 번 실행한다 (`common` 모듈 `kr.co.miw
 ```
 # office-app을 멈춘 뒤
 docker exec miworks-postgres psql -U miworks -d miworks -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-# office-app 기동 → table V1~V9, data V1~V3 적용
+# office-app 기동 → 그 시점의 table 전체, data 전체 적용 (2026-12-19 기준 table V1~V9, data V1~V5)
 ```
 
 또는 볼륨째 지우기: `docker compose -f docker/docker-compose.yml down -v` 후 다시 `up -d`.
 
-## 초기 SQL 재작성 (2026-12-18, DB 명명규칙 확정 · 1회성 예외)
+## 초기 SQL 재작성 (2026-12-18, DB 명명규칙 확정)
+
+> 2026-12-19부터 이 방식이 「적용된 파일」 규칙의 일부가 되었다(운영·공유 DB 전). 아래 번호는 그때의 번호다.
 
 DB 명명규칙 확정(`docs/db-naming-guide.md`, `docs/decisions.md` D-NAME-*)에 맞춰 **이미 적용된 table/V1~V9, data/V1~V4를 직접 다시 썼다.** 운영·공유 DB가 아직 없어 가능한 1회성 예외다. **운영(또는 공유 개발) DB가 생긴 뒤에는 위 「적용된 파일」 규칙대로 새 버전만 추가한다.**
 

@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * ID/PW 로그인, 비밀번호 변경·유지 규칙. 권한 판단은 서버에서 한다.
  *
  * <p>잠금 규칙(Q-115): 연속 실패 5회면 잠근다. 잠긴 계정은 비밀번호를 확인하지 않고 423을 돌려준다.
- * 해제(관리자 해제·본인 재설정 메일)는 사원관리 슬라이스 범위다.
+ * 본인 해제는 비밀번호 찾기로 받은 임시 비밀번호 로그인({@link AccountFindService})으로 한다. 관리자 해제는 사원관리 슬라이스 범위다.
  */
 @Service
 public class AuthService {
@@ -57,18 +57,27 @@ public class AuthService {
             audit.logAuth(AuditLogger.LOGIN_FAIL, null, AuditLogger.FAIL, "UNKNOWN_ID");
             throw badCredentials(null);
         }
+        String tempHash = user.validTempPasswordHash(now);
         if (user.isLocked()) {
+            // 잠긴 계정은 기존 비밀번호를 확인하지 않는다. 비밀번호 찾기로 받은 임시 비밀번호만 잠금을 푼다(REQ-CM-006).
+            if (user.isActive() && tempHash != null && safeMatches(password, tempHash)) {
+                return tempPasswordLogin(user, now);
+            }
             audit.logAuth(AuditLogger.LOGIN_FAIL, id, AuditLogger.FAIL, "LOCKED");
             throw locked();
         }
         boolean matches = safeMatches(password, user.getPasswordHash());
+        boolean tempMatches = !matches && tempHash != null && safeMatches(password, tempHash);
         if (!user.isActive()) {
             // 퇴사·사용중지 계정: 비밀번호가 맞을 때만 사용중지 사실을 알린다. 실패 횟수는 올리지 않는다.
             audit.logAuth(AuditLogger.LOGIN_FAIL, id, AuditLogger.FAIL, "DISABLED");
-            if (matches) {
+            if (matches || tempMatches) {
                 throw new ApiException(ErrorCode.ACCOUNT_DISABLED);
             }
             throw badCredentials(null);
+        }
+        if (tempMatches) {
+            return tempPasswordLogin(user, now);
         }
         if (!matches) {
             boolean nowLocked = user.recordLoginFailure(props.maxLoginFailures(), now);
@@ -86,23 +95,35 @@ public class AuthService {
         return toLoginUser(user, now);
     }
 
+    /** 임시 비밀번호 로그인: 잠금 해제 + 비밀번호 변경 강제(pwInitYn=Y → 화면이 변경 화면으로 보낸다). */
+    private LoginUser tempPasswordLogin(CmUser user, LocalDateTime now) {
+        user.recordTempPasswordLogin(now.plus(props.tempPasswordValidity()), now);
+        audit.logAuth(AuditLogger.LOGIN, user.getLoginId(), AuditLogger.SUCCESS, "TEMP_PASSWORD");
+        return toLoginUser(user, now);
+    }
+
     @Transactional(noRollbackFor = ApiException.class)
     public LoginUser changePassword(LoginUser current, String currentPassword, String newPassword) {
         if (isBlank(currentPassword) || newPassword == null) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "현재 비밀번호와 새 비밀번호를 입력해 주세요.");
         }
         CmUser user = loadActive(current);
-        if (!safeMatches(currentPassword, user.getPasswordHash())) {
+        LocalDateTime now = now();
+        // 임시 비밀번호로 들어온 사용자는 기존 비밀번호를 모르므로 임시 비밀번호를 현재 비밀번호로 받는다.
+        String tempHash = user.validTempPasswordHash(now);
+        if (!safeMatches(currentPassword, user.getPasswordHash())
+                && (tempHash == null || !safeMatches(currentPassword, tempHash))) {
             audit.logAuth(AuditLogger.PW_CHANGE, user.getLoginId(), AuditLogger.FAIL, "CURRENT_MISMATCH");
             throw new ApiException(ErrorCode.CURRENT_PASSWORD_MISMATCH);
         }
         PasswordPolicy.check(newPassword);
-        // 현재 비밀번호와 직전 비밀번호 재사용 금지(Q-115)
+        // 현재 비밀번호와 직전 비밀번호 재사용 금지(Q-115). 임시 비밀번호도 새 비밀번호로 쓸 수 없다.
         if (safeMatches(newPassword, user.getPasswordHash())
-                || (user.getPrevPasswordHash() != null && safeMatches(newPassword, user.getPrevPasswordHash()))) {
+                || (user.getPrevPasswordHash() != null && safeMatches(newPassword, user.getPrevPasswordHash()))
+                || (tempHash != null && safeMatches(newPassword, tempHash))) {
             throw new ApiException(ErrorCode.PASSWORD_REUSED);
         }
-        user.changePassword(encoder.encode(newPassword), now());
+        user.changePassword(encoder.encode(newPassword), now);
         audit.logAuth(AuditLogger.PW_CHANGE, user.getLoginId(), AuditLogger.SUCCESS, null);
         return current.withPasswordChanged();
     }
@@ -172,7 +193,8 @@ public class AuthService {
 
     private ApiException locked() {
         return new ApiException(ErrorCode.ACCOUNT_LOCKED,
-                "로그인에 " + props.maxLoginFailures() + "회 연속 실패해 계정이 잠겼습니다. 관리자에게 잠금 해제를 요청해 주세요.");
+                "로그인에 " + props.maxLoginFailures() + "회 연속 실패해 계정이 잠겼습니다. "
+                        + "비밀번호 찾기로 임시 비밀번호를 받거나 관리자에게 잠금 해제를 요청해 주세요.");
     }
 
     private static String yn(boolean b) {
@@ -183,7 +205,7 @@ public class AuthService {
         return s == null || s.isBlank();
     }
 
-    private static LocalDateTime now() {
+    static LocalDateTime now() {
         return LocalDateTime.now(KST);
     }
 }

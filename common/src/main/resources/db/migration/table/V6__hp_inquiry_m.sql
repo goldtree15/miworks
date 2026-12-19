@@ -1,7 +1,7 @@
--- 홈페이지 문의 접수 마스터. (공통코드 시드는 data/V3__hp_inquiry_code.sql)
+-- 홈페이지 문의 접수 마스터. (공통코드 시드는 data/V2__hp_inquiry_code.sql)
 -- 설계: docs/homepage-inquiry-table-design.md · 규칙: docs/db-naming-rules.md
--- 선행: table/V3 tb_cm_code_m / tb_cm_code_d
--- Out of scope: 첨부, 그룹웨어 문의함.
+-- 선행: table/V2 tb_cm_code_m / tb_cm_code_d
+-- 첨부는 table/V9(tb_cm_file_m, tb_hp_inquiry_file_s). Out of scope: 그룹웨어 문의함.
 
 CREATE TABLE tb_hp_inquiry_m (
     seq              BIGINT         GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -39,7 +39,7 @@ CREATE INDEX ix_hp_inquiry_reg_dt ON tb_hp_inquiry_m (reg_dt);
 CREATE INDEX ix_hp_inquiry_expire ON tb_hp_inquiry_m (expire_date);
 CREATE INDEX ix_hp_inquiry_pi_expire ON tb_hp_inquiry_m (pi_del_yn, expire_date);
 
-COMMENT ON TABLE tb_hp_inquiry_m IS '홈페이지 문의접수 마스터. 문의자≠사내 로그인 사용자. 첨부 Out of scope';
+COMMENT ON TABLE tb_hp_inquiry_m IS '홈페이지 문의접수 마스터. 문의자≠사내 로그인 사용자. 첨부는 tb_hp_inquiry_file_s로 연결';
 COMMENT ON COLUMN tb_hp_inquiry_m.inquiry_no IS '접수번호. INQ-YYYYMMDD-NNNN(제안·미확정), 공통 채번 tb_cm_numbering_m(numbering_tp=INQ)';
 COMMENT ON COLUMN tb_hp_inquiry_m.lang_tp IS 'LANG_TP: KO/EN (제출 화면 언어)';
 COMMENT ON COLUMN tb_hp_inquiry_m.inquiry_tp IS 'INQ_TP: VMD/POPUP/EXHIB/GRAPHIC/VIDEO/ETC';
@@ -51,3 +51,15 @@ COMMENT ON COLUMN tb_hp_inquiry_m.expire_date IS 'REPLY(처리완료)일+1년. �
 COMMENT ON COLUMN tb_hp_inquiry_m.pi_del_yn IS 'YN_CD. 개인정보(이름·연락처·이메일 등) 파기 여부';
 COMMENT ON COLUMN tb_hp_inquiry_m.inquiry_cont IS '문의 본문(_cont, VARCHAR(4000)). 파기 후에도 통계용 유지(PII 제거 전제)';
 COMMENT ON COLUMN tb_hp_inquiry_m.reg_id IS '공개 제출 시 HP_GUEST (가정)';
+COMMENT ON COLUMN tb_hp_inquiry_m.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_hp_inquiry_m.company_nm IS '문의자 회사명(선택). 개인정보 파기 대상';
+COMMENT ON COLUMN tb_hp_inquiry_m.contact_nm IS '문의자 이름. 개인정보 파기 대상';
+COMMENT ON COLUMN tb_hp_inquiry_m.contact_tel IS '문의자 연락처(TEL, 숫자만). 개인정보 파기 대상';
+COMMENT ON COLUMN tb_hp_inquiry_m.email IS '문의자 이메일(EMAIL 도메인). 개인정보 파기 대상';
+COMMENT ON COLUMN tb_hp_inquiry_m.region_nm IS '지역(선택)';
+COMMENT ON COLUMN tb_hp_inquiry_m.budget_desc IS '예산(선택, 자유 입력)';
+COMMENT ON COLUMN tb_hp_inquiry_m.hope_desc IS '희망 일정(선택, 자유 입력)';
+COMMENT ON COLUMN tb_hp_inquiry_m.use_yn IS '사용여부(YN_CD). 사용 중지는 N(논리삭제)';
+COMMENT ON COLUMN tb_hp_inquiry_m.reg_dt IS '등록일시(KST). 문의 제출 일시';
+COMMENT ON COLUMN tb_hp_inquiry_m.upd_id IS '수정자아이디(login_id). 공개 제출 행은 reg_id와 같음';
+COMMENT ON COLUMN tb_hp_inquiry_m.upd_dt IS '수정일시(KST)';

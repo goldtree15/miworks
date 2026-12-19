@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client.js'
 import { sessionApi } from '../api/session.js'
 import { useSession } from '../app/session.jsx'
@@ -36,14 +36,6 @@ export default function LoginPage() {
       /* ignore private mode */
     }
   }, [])
-
-  function onResetRequest(event) {
-    event.preventDefault()
-    setStatus({
-      kind: 'stub',
-      message: '비밀번호 초기화는 관리자에게 요청해 주세요.',
-    })
-  }
 
   async function onSubmit(event) {
     event.preventDefault()
@@ -137,9 +129,14 @@ export default function LoginPage() {
             />
             ID 저장
           </label>
-          <button type="button" className="link" onClick={onResetRequest}>
-            비밀번호 초기화 요청
-          </button>
+          <span className="find-links">
+            <Link className="link" to="/id/find">
+              ID 찾기
+            </Link>
+            <Link className="link" to="/password/find">
+              비밀번호 찾기
+            </Link>
+          </span>
         </div>
 
         <button className="btn-login" type="submit" disabled={submitting}>

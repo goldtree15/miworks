@@ -53,6 +53,14 @@ COMMENT ON COLUMN tb_erp_customer_m.base_addr IS 'ADDR 도메인. 주소1: 일�
 COMMENT ON COLUMN tb_erp_customer_m.detail_addr IS 'ADDR 도메인. 주소2: 세부 주소(C-1)';
 COMMENT ON COLUMN tb_erp_customer_m.contact_nm IS '거래처 담당자 이름. 목록에서 가린다(REQ-ERP-003)';
 COMMENT ON COLUMN tb_erp_customer_m.contact_tel IS '거래처 담당자 연락처(TEL, 숫자만). 목록에서 가린다(REQ-ERP-003)';
+COMMENT ON COLUMN tb_erp_customer_m.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_erp_customer_m.customer_nm IS '거래처명(상호 또는 개인 이름)';
+COMMENT ON COLUMN tb_erp_customer_m.ceo_nm IS '대표자 이름(세금계산서용). 사업자(B)만';
+COMMENT ON COLUMN tb_erp_customer_m.use_yn IS '사용여부(YN_CD). 쓴 거래처는 삭제하지 않고 N';
+COMMENT ON COLUMN tb_erp_customer_m.reg_id IS '등록자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_customer_m.reg_dt IS '등록일시(KST)';
+COMMENT ON COLUMN tb_erp_customer_m.upd_id IS '수정자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_customer_m.upd_dt IS '수정일시(KST)';
 
 -- ---------------------------------------------------------------------------
 -- 수주사업 (거래처 1 : N 사업)
@@ -89,6 +97,12 @@ COMMENT ON COLUMN tb_erp_business_m.customer_cd IS '대상회사(거래처)';
 COMMENT ON COLUMN tb_erp_business_m.kickoff_date IS '킥오프 일자(사업 시작 기준일, KST)';
 COMMENT ON COLUMN tb_erp_business_m.close_date IS '마감일자. 나중에 넣고 언제든 수정. 비면 매출 금액 집계에서 뺀다(REQ-ERP-073). 수정 권한·이력 미확정';
 COMMENT ON COLUMN tb_erp_business_m.leader_id IS '사업 팀장 login_id. 사업을 등록한 사람이 팀장이 된다(서버가 등록자로 채움, 역할 LEADER 검사). 이 사업의 프로젝트 팀장도 이 사람(REQ-ERP-013·015, D-ERP-14)';
+COMMENT ON COLUMN tb_erp_business_m.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_erp_business_m.use_yn IS '사용여부(YN_CD). 사용 중지는 N(논리삭제)';
+COMMENT ON COLUMN tb_erp_business_m.reg_id IS '등록자아이디(login_id). 사업 팀장(leader_id)과 같음';
+COMMENT ON COLUMN tb_erp_business_m.reg_dt IS '등록일시(KST)';
+COMMENT ON COLUMN tb_erp_business_m.upd_id IS '수정자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_business_m.upd_dt IS '수정일시(KST)';
 
 -- ---------------------------------------------------------------------------
 -- 프로젝트 (사업 1 : N 프로젝트, 2단계 분류)
@@ -125,6 +139,15 @@ COMMENT ON COLUMN tb_erp_project_m.project_cls1_tp IS 'PROJECT_CLS1_TP: 1단계 
 COMMENT ON COLUMN tb_erp_project_m.project_cls2_tp IS 'PROJECT_CLS2_TP: 2단계 VMD, ARCH 건축, EXHIB 전시. 허용 조합 DOM-VMD·DOM-ARCH·OVS-VMD·OVS-EXHIB(REQ-ERP-021, 서버 검사). 일반/건축은 저장하지 않고 구한다: ARCH = 건축, 나머지 = 일반. 관리팀은 바꾸지 않는다(REQ-ERP-054)';
 COMMENT ON COLUMN tb_erp_project_m.plan_end_date IS '종료 예정일. 이날까지 관리팀 검수완료가 기준(REQ-ERP-019)';
 COMMENT ON COLUMN tb_erp_project_m.charge_id IS '프로젝트 담당자 login_id. 팀장이 등록 때 지정. 정직원만(REQ-ERP-014, 서버 검사, D-ERP-14)';
+COMMENT ON COLUMN tb_erp_project_m.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_erp_project_m.business_no IS '수주사업 번호(tb_erp_business_m.business_no)';
+COMMENT ON COLUMN tb_erp_project_m.project_nm IS '프로젝트명';
+COMMENT ON COLUMN tb_erp_project_m.plan_start_date IS '시작 예정일(KST)';
+COMMENT ON COLUMN tb_erp_project_m.use_yn IS '사용여부(YN_CD). 사용 중지는 N(논리삭제)';
+COMMENT ON COLUMN tb_erp_project_m.reg_id IS '등록자아이디(login_id). 사업 팀장';
+COMMENT ON COLUMN tb_erp_project_m.reg_dt IS '등록일시(KST)';
+COMMENT ON COLUMN tb_erp_project_m.upd_id IS '수정자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_project_m.upd_dt IS '수정일시(KST)';
 
 -- ---------------------------------------------------------------------------
 -- 견적 헤더 (프로젝트 견적 · 통합 견적)
@@ -170,6 +193,12 @@ COMMENT ON COLUMN tb_erp_quote_m.margin_rt IS '마진율. 저장 범위 0~100 �
 COMMENT ON COLUMN tb_erp_quote_m.margin_amt IS '마진 금액. 매출 라인과 따로 관리한다(매출 라인을 바꾸지 않음, D-ERP-13). 기본 계산 = 원가(매입 공급가액 합계) × 마진율 / 100. 원 단위 절삭 여부·직접 수정 허용 여부 미확정';
 COMMENT ON COLUMN tb_erp_quote_m.tax_cls1_tp IS '세금신고 분류 1단계(PROJECT_CLS1_TP: DOM 국내, OVS 해외). 검수완료 때 프로젝트 분류를 복사한다. 관리팀은 바꾸지 않는다. 통합 견적은 NULL(집계는 원 견적만, D-ERP-16)';
 COMMENT ON COLUMN tb_erp_quote_m.tax_cls2_tp IS '세금신고 분류 2단계(PROJECT_CLS2_TP: VMD, ARCH 건축, EXHIB 전시). tax_cls1_tp와 함께 채운다(D-ERP-16)';
+COMMENT ON COLUMN tb_erp_quote_m.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_erp_quote_m.use_yn IS '사용여부(YN_CD). 사용 중지는 N(논리삭제)';
+COMMENT ON COLUMN tb_erp_quote_m.reg_id IS '등록자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_quote_m.reg_dt IS '등록일시(KST)';
+COMMENT ON COLUMN tb_erp_quote_m.upd_id IS '수정자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_quote_m.upd_dt IS '수정일시(KST)';
 
 -- ---------------------------------------------------------------------------
 -- 견적 라인 (한 견적에 매입·매출 함께)
@@ -215,6 +244,14 @@ COMMENT ON COLUMN tb_erp_quote_line_d.supply_amt IS '공급가액. 세부목록�
 COMMENT ON COLUMN tb_erp_quote_line_d.vat_amt IS '부가세. 기본값을 두지 않는다(빠뜨린 입력이 면세 0으로 저장되지 않게). 부가세 구분(과세·면세 등)·음수 허용 여부 미확정(Q-15)';
 COMMENT ON COLUMN tb_erp_quote_line_d.customer_cd IS '거래처(매입 라인 = 매입처, 매출 라인 = 매출처)';
 COMMENT ON COLUMN tb_erp_quote_line_d.slip_no IS '전표번호. 관리팀만 입력·수정(REQ-ERP-063, 서버 검사). 회계 프로그램 전표번호 형식·길이 미확정(E-7), 지금은 _no 규칙 20자';
+COMMENT ON COLUMN tb_erp_quote_line_d.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_erp_quote_line_d.quote_no IS '견적번호(tb_erp_quote_m.quote_no)';
+COMMENT ON COLUMN tb_erp_quote_line_d.sort_ord IS '견적 안 라인 표시 순서(작은 값이 먼저)';
+COMMENT ON COLUMN tb_erp_quote_line_d.use_yn IS '사용여부(YN_CD). 라인 삭제는 N';
+COMMENT ON COLUMN tb_erp_quote_line_d.reg_id IS '등록자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_quote_line_d.reg_dt IS '등록일시(KST)';
+COMMENT ON COLUMN tb_erp_quote_line_d.upd_id IS '수정자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_quote_line_d.upd_dt IS '수정일시(KST)';
 
 -- ---------------------------------------------------------------------------
 -- 견적 상태 이력 (append only: use_yn·upd_* 없음)
@@ -239,6 +276,10 @@ COMMENT ON COLUMN tb_erp_quote_h.prev_quote_sts IS '바뀌기 전 상태(QUOTE_S
 COMMENT ON COLUMN tb_erp_quote_h.quote_sts IS '바뀐 뒤 상태(QUOTE_STS)';
 COMMENT ON COLUMN tb_erp_quote_h.suppl_tp IS 'SUPPL_TP: 보완요청 유형 SUPPL 보완, RECLASS 분류 재작성. 보완요청(SUPPL_REQ)일 때만';
 COMMENT ON COLUMN tb_erp_quote_h.action_desc IS '사유. 보완요청이면 필수(서버 검사)';
+COMMENT ON COLUMN tb_erp_quote_h.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_erp_quote_h.quote_no IS '견적번호(tb_erp_quote_m.quote_no)';
+COMMENT ON COLUMN tb_erp_quote_h.reg_id IS '상태를 바꾼 사람 login_id';
+COMMENT ON COLUMN tb_erp_quote_h.reg_dt IS '상태 변경 일시(KST)';
 
 -- ---------------------------------------------------------------------------
 -- 견적 마진 이력 (append only: use_yn·upd_* 없음)
@@ -260,6 +301,10 @@ CREATE INDEX ix_erp_quote_margin_quote ON tb_erp_quote_margin_h (quote_no, reg_d
 COMMENT ON TABLE tb_erp_quote_margin_h IS 'ERP 견적 마진 변경 이력(추가만). 마진율·마진 금액이 바뀔 때마다 바뀐 뒤 값을 한 행 남긴다. 누가 = reg_id, 언제 = reg_dt(REQ-ERP-057, D-ERP-15)';
 COMMENT ON COLUMN tb_erp_quote_margin_h.margin_rt IS '바뀐 뒤 마진율(0~100 기준 퍼센트, tb_erp_quote_m.margin_rt와 같은 범위). 지운 경우 NULL';
 COMMENT ON COLUMN tb_erp_quote_margin_h.margin_amt IS '바뀐 뒤 마진 금액. 지운 경우 NULL';
+COMMENT ON COLUMN tb_erp_quote_margin_h.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_erp_quote_margin_h.quote_no IS '견적번호(tb_erp_quote_m.quote_no)';
+COMMENT ON COLUMN tb_erp_quote_margin_h.reg_id IS '마진을 바꾼 사람 login_id';
+COMMENT ON COLUMN tb_erp_quote_margin_h.reg_dt IS '마진 변경 일시(KST)';
 
 -- ---------------------------------------------------------------------------
 -- 통합 견적 연결 (통합 견적 ↔ 원 견적)
@@ -285,3 +330,9 @@ CREATE INDEX ix_erp_quote_merge_origin ON tb_erp_quote_merge_s (origin_quote_no)
 COMMENT ON TABLE tb_erp_quote_merge_s IS 'ERP 통합 견적 ↔ 원 견적 연결. 원 견적은 2건 이상, 모두 담당완료(CHG_DONE, 팀장 확인 요청) 이후 상태, 같은 고객사(서버 검사, D-ERP-18). 집계에는 원 견적만 넣는다(REQ-ERP-061)';
 COMMENT ON COLUMN tb_erp_quote_merge_s.merge_quote_no IS '통합 견적(quote_tp = MERGE)';
 COMMENT ON COLUMN tb_erp_quote_merge_s.origin_quote_no IS '원 견적(quote_tp = PROJECT, 담당완료 이후 상태). 여러 통합 견적에 들어갈 수 있는지 미확정';
+COMMENT ON COLUMN tb_erp_quote_merge_s.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_erp_quote_merge_s.use_yn IS '사용여부(YN_CD). 연결 해제는 N';
+COMMENT ON COLUMN tb_erp_quote_merge_s.reg_id IS '등록자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_quote_merge_s.reg_dt IS '등록일시(KST)';
+COMMENT ON COLUMN tb_erp_quote_merge_s.upd_id IS '수정자아이디(login_id)';
+COMMENT ON COLUMN tb_erp_quote_merge_s.upd_dt IS '수정일시(KST)';

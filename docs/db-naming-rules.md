@@ -1,6 +1,6 @@
 # DB 네이밍·용어·도메인 규칙 (통합)
 
-버전: **v1.3** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.5** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
 
 상태: **확정, 2026-12-18**
 이전 확정일: 2026-12-17 (Asia/Seoul) · 근거: `common-table-design-intent.md`(로컬 설계 문서, 미공개) (옵션 1 확정)
@@ -227,7 +227,9 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 | `URI` | `*_uri` | `VARCHAR(300)` | 앱 내부 경로·요청 경로. 예 `menu_uri`, `req_uri` |
 | `IP` | `ip_addr` | `VARCHAR(45)` | IPv6 문자열 최대 45자(IPv4 매핑 포함) |
 | `UA` | `user_agent` | `VARCHAR(300)` | User-Agent. 넘으면 앱에서 잘라 저장(감사 보조 정보) |
-| `HASH` | `*_hash` | `VARCHAR(255)` | 비밀번호 해시. bcrypt 60자·argon2id 약 100자 + 알고리즘 접두어 여유 |
+| `HASH` | `*_hash` | `VARCHAR(255)` | 해시 값. 비밀번호 해시(bcrypt 60자·argon2id 약 100자 + 알고리즘 접두어 여유), 파일 내용 SHA-256 16진수 64자(`file_hash`, 2026-12-19) |
+| `FILE_EXT` | `file_ext` | `VARCHAR(10)` | 파일 확장자(소문자, 점 제외). 허용 목록 최장 4자(`docx`·`hwpx`) + 여유 (2026-12-19) |
+| `FILE_PATH` | `file_path` | `VARCHAR(300)` | 파일 저장소 안 상대 경로(객체 키). 원래 파일명을 쓰지 않는다. 앱 경로 `_uri`와 구분 (2026-12-19) |
 | `VER` | `*_ver` | `VARCHAR(20)` | 문구·정책 버전 문자열(예 `2026-12-v1`) |
 | `COLS` | `changed_cols` | `VARCHAR(500)` | 변경 컬럼 이름 목록(값 아님) |
 | `ADDR` | `base_addr` · `detail_addr` | `VARCHAR(200)` | 주소1(일반 주소 전체)·주소2(세부 주소). C-1 확정 구성. 도로명 주소 전체 + 여유. `ip_addr`(IP)와 다른 도메인이라 끝말 `*_addr`로 묶지 않고 이 두 이름만 등록 (2026-12-19) |
@@ -239,6 +241,7 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 | `DT` | `TIMESTAMP` (without time zone) | `yyyy-MM-dd HH:mm:ss` | `reg_dt`, `upd_dt`, `lock_dt` … KST 벽시계 시각 저장 |
 | `DATE` | `DATE` | `yyyy-MM-dd` | 권한 시작·종료일. KST 날짜 |
 | `SEQ` | `BIGINT` (PK는 IDENTITY) | — | PK `seq`, 참조 컬럼 `*_seq` |
+| `FILE_SIZE` | `BIGINT` | — | 파일 크기(바이트). 컬럼 `file_size`. CHECK ≥ 0 (2026-12-19) |
 
 예: `supply_amt`, `vat_amt`, `item_qty`, `login_fail_cnt`, `row_cnt`, `build_sales_rt`, `quote_no`(견적번호), `slip_no`(전표번호), `emp_no`(사번 — 사원관리 범위). 기존 초안 컬럼 `sort_ord`는 `_ord` 규칙과 이미 일치한다.
 
@@ -470,13 +473,13 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 
 | group_cd | 그룹명 | 상세 | 상태 | 비고 |
 |----------|--------|------|------|------|
-| **`QUOTE_STS`** | 견적 상태 | `WRITING` 작성중 · `CHG_DONE` 담당완료(팀장 확인 요청) · `LDR_DONE` 팀장완료 · `SUPPL_REQ` 보완요청 · `INSPECTED` 검수완료 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_m.quote_sts`, `tb_erp_quote_h.quote_sts`·`prev_quote_sts` |
-| **`QUOTE_TP`** | 견적 유형 | `PROJECT` 프로젝트 견적 · `MERGE` 통합 견적 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_m.quote_tp` |
-| **`SUPPL_TP`** | 보완요청 유형 | `SUPPL` 보완 · `RECLASS` 분류 재작성 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_h.suppl_tp` |
-| **`LINE_TP`** | 라인 구분 | `PURCHASE` 매입 · `SALES` 매출 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_line_d.line_tp` |
-| **`PROJECT_CLS1_TP`** | 프로젝트 분류 1단계 | `DOM` 국내 · `OVS` 해외 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_project_m.project_cls1_tp`, `tb_erp_quote_m.tax_cls1_tp` |
-| **`PROJECT_CLS2_TP`** | 프로젝트 분류 2단계 | `VMD` · `ARCH` 건축 · `EXHIB` 전시 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_project_m.project_cls2_tp`, `tb_erp_quote_m.tax_cls2_tp`. 허용 조합 DOM-VMD·DOM-ARCH·OVS-VMD·OVS-EXHIB(서버 검사). 일반/건축은 저장하지 않고 구한다(`ARCH` = 건축, 나머지 = 일반) |
-| **`CUSTOMER_TP`** | 거래처 유형 | `B` 사업자 · `P` 개인 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_customer_m.customer_tp` |
+| **`QUOTE_STS`** | 견적 상태 | `WRITING` 작성중 · `CHG_DONE` 담당완료(팀장 확인 요청) · `LDR_DONE` 팀장완료 · `SUPPL_REQ` 보완요청 · `INSPECTED` 검수완료 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_quote_m.quote_sts`, `tb_erp_quote_h.quote_sts`·`prev_quote_sts` |
+| **`QUOTE_TP`** | 견적 유형 | `PROJECT` 프로젝트 견적 · `MERGE` 통합 견적 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_quote_m.quote_tp` |
+| **`SUPPL_TP`** | 보완요청 유형 | `SUPPL` 보완 · `RECLASS` 분류 재작성 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_quote_h.suppl_tp` |
+| **`LINE_TP`** | 라인 구분 | `PURCHASE` 매입 · `SALES` 매출 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_quote_line_d.line_tp` |
+| **`PROJECT_CLS1_TP`** | 프로젝트 분류 1단계 | `DOM` 국내 · `OVS` 해외 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_project_m.project_cls1_tp`, `tb_erp_quote_m.tax_cls1_tp` |
+| **`PROJECT_CLS2_TP`** | 프로젝트 분류 2단계 | `VMD` · `ARCH` 건축 · `EXHIB` 전시 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_project_m.project_cls2_tp`, `tb_erp_quote_m.tax_cls2_tp`. 허용 조합 DOM-VMD·DOM-ARCH·OVS-VMD·OVS-EXHIB(서버 검사). 일반/건축은 저장하지 않고 구한다(`ARCH` = 건축, 나머지 = 일반) |
+| **`CUSTOMER_TP`** | 거래처 유형 | `B` 사업자 · `P` 개인 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_customer_m.customer_tp` |
 | **`APPR_STS`** | 결재 상태 | 업무 슬라이스에서 확정 | **수용** · 시드는 결재 슬라이스 | 공통 테이블 PR에는 INSERT 하지 않음 |
 | **`INQ_STS`** | 문의 처리상태 | `REQ`/`RECV`/`REPLY`/`HOLD` | **수용** · 홈페이지 문의 슬라이스 시드 | `tb_hp_inquiry_m.inquiry_sts`. 요청·접수·회신·보류 |
 | **`INQ_TP`** | 문의 유형 | `VMD`/`POPUP`/`EXHIB`/`GRAPHIC`/`VIDEO`/`ETC` | **수용** · 홈페이지 문의 슬라이스 시드 | contact 폼 유형. 설계서 참조 |
@@ -504,7 +507,7 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 - **시스템 (`SYS_CD`)** — 상세 CM/GW/ERP/HP. `module_cd` 시드는 동일 값.
 - **사원·역할·언어 (`EMP_TP` · `ROLE_TP` · `LANG_TP`)** — 상세 초안은 위 표. SQL INSERT는 합의 후.
 - **`QUOTE_STS` · `APPR_STS`** — **업무 슬라이스에서만** 시드.
-- **`INQ_STS` · `INQ_TP` · `LANG_TP`(KO/EN)** — 홈페이지 문의 시드(data/V3).
+- **`INQ_STS` · `INQ_TP` · `LANG_TP`(KO/EN)** — 홈페이지 문의 시드(data/V2).
 - **`MENU_TP` · `AUDIT_TP`** — **보류**. 재검토 전까지 시드·강제 참조 금지.
 
 직급·직책·부서 목록은 **미수령**. 사원관리 범위와 함께 이후에 시드한다.
@@ -589,6 +592,7 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 | 2026-12-18 | `schema_marker` | **A안**: 운영·공유 DB가 없는 지금 table/V1·data/V1을 수정해 `schema_marker`를 없애고 로컬 DB를 1회 초기화한다. 작업 원칙 4(적용된 마이그레이션 수정 금지)의 **1회성 예외**이며, 운영 DB 생성 이후에는 불가. 실제 SQL 수정은 규칙 확정 후 스키마 작업 때 (부록 A.7) |
 | 2026-12-18 | 전화번호 잔여 | `tel_no` → `rep_tel`(대표 전화), `ext_no` → `ext_tel`(내선). data-model 반영 |
 | 2026-12-18 | 규칙 확정 | 본 문서 상태를 **확정**으로 바꾼다. §11 미확정 없음 |
+| 2026-12-19 | 첨부파일 등록 | 도메인 `FILE_EXT`(`file_ext`)·`FILE_PATH`(`file_path`, §2.5)·`FILE_SIZE`(`file_size`, §2.6), `HASH`에 `file_hash`(SHA-256) 용도 추가. 테이블 `tb_cm_file_m`·`tb_hp_inquiry_file_s`(table/V9, 의도 `docs/intent/homepage-attachment.md`) |
 | 2026-12-18 | 스키마 적용 방식 | 처음 SQL(table/V1~, data/V1~)을 최종 규칙대로 재작성하고 로컬 DB를 1회 초기화한다. 운영 DB 생성 전 1회성 예외 |
 | 2026-12-19 | 견적 슬라이스 등록 | 단어 `merge`(§1.3), 도메인 `ADDR`(`base_addr`·`detail_addr`, §2.5), 공통코드 그룹 `QUOTE_STS` 값·`QUOTE_TP`·`SUPPL_TP`·`LINE_TP`·`PROJECT_CLS1_TP`·`PROJECT_CLS2_TP`·`CUSTOMER_TP`(§8.2), §6 예정 컬럼 이름 확정(`project_cls1_tp`·`project_cls2_tp` 등). table/V10·data/V7 (의도 `docs/intent/quote-design-contract.md`) |
 | 2026-12-19 | 견적 설계 결정 반영 | 단어 `margin`(§1.3), §6 `margin_amt`(`offer_amt` 대신)·`tax_cls1_tp`·`tax_cls2_tp`·업태·종목·우편번호, `QUOTE_STS` `SUPPL` → `SUPPL_REQ`(보완요청 유형 `SUPPL_TP.SUPPL`과 혼동 방지), `PROJECT_CLS2_TP` 값을 `VMD`·`ARCH`·`EXHIB`로, 견적 프로젝트 부분 UNIQUE(§4 4번). 근거 `docs/decisions.md` 2026-12-19 견적 설계 |
@@ -728,4 +732,6 @@ PK `seq` IDENTITY, `reg_*`/`upd_*` 기본 컬럼(감사·카운터 제외), `use
 | v1.0 | 2026-12-18 | 확정 (이전 확정 2026-12-17을 통합 개정). 버전 표기 시작(2026-12-18) |
 | v1.1 | 2026-12-18 | §6 용어 추가: 브랜드, 킥오프 일자, 마감일자, 프로젝트 분류(2단계), 통합 견적(ERP 추가 요구). 컬럼 이름은 예정이며 테이블 생성 시 확정 |
 | v1.2 | 2026-12-19 | 견적 슬라이스 테이블(table/V10) 생성에 맞춰 단어 `merge`·`margin`, 도메인 `ADDR`, 견적 공통코드 그룹 7개 등록, §6 컬럼 이름 확정(견적 설계 결정 D-ERP-13~19 반영) |
-| v1.3 | 2026-12-19 | §2.1 `_no` 정의에 외부 발급 등록번호 포함(D-NAME-12). 부록 A.3 `inquiry_cont` API 필드 정리 완료 표시(D-NAME-11) |
+| v1.3 | 2026-12-19 | Flyway 통합·번호 재정렬(`docs/db-migration.md` v1.1)에 맞춰 §8 시드 번호 참조를 새 번호로 갱신(견적 코드 data/V5, 문의 코드 data/V2). 부록 A 등 지난 기록의 번호는 그대로 둔다 |
+| v1.4 | 2026-12-19 | 첨부파일 테이블(table/V9) 생성에 맞춰 도메인 `FILE_EXT`·`FILE_PATH`·`FILE_SIZE` 등록, `HASH`에 파일 해시 용도 추가 |
+| v1.5 | 2026-12-19 | §2.1 `_no` 정의에 외부 발급 등록번호 포함(D-NAME-12). 부록 A.3 `inquiry_cont` API 필드 정리 완료 표시(D-NAME-11) |

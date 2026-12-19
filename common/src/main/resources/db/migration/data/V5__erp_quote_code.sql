@@ -1,5 +1,5 @@
 -- ERP 견적 슬라이스 공통코드 시드. 확정된 값만 넣는다(docs/intent/quote-design-contract.md).
--- 테이블: table/V10__erp_quote.sql · 그룹 등록: docs/db-naming-rules.md §8.2
+-- 테이블: table/V8__erp_quote.sql · 그룹 등록: docs/db-naming-rules.md §8.2
 -- 넣지 않은 것(미확정): NUMBERING_TP의 사업·프로젝트·견적 번호(형식 REQ-ERP-017), 단위·부가세 구분·계정과목(REQ-ERP-036),
 --                       프로젝트 진행 단계(견적 상태와 분리 여부 Q-32).
 

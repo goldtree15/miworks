@@ -2,12 +2,31 @@
 
 ## 2026-12-19 명명규칙 비준수 정리 (Claude, 브랜치 `claude/project-thread-mimr6u`)
 
-- 점검: table/V1~V10, data/V1~V7, `docs/api/*.openapi.yaml`을 db-naming-rules v1.2·api-guide v1.1로 점검. DB 컬럼은 모두 규칙에 맞아 마이그레이션 변경 없음.
-- 문의 API(D-NAME-11): `homepage-inquiry.openapi.yaml` 0.2.0. 요청 `inquiryDesc` → `inquiryCont`, 응답 `receivedAt` → `regDt`, 길이를 DB와 같게(`email` 254, `budgetDesc`·`hopeDesc` 1000, `inquiryCont` 4000). 코드 `InquirySubmitRequest`·`InquirySubmitResponse`·`HpInquiry`·`InquiryService`, 테스트 `InquiryApiTest`.
-- `_no` 정의(D-NAME-12): 외부 기관이 발급한 등록번호 포함. `biz_reg_no` 유지. db-naming-rules v1.3, db-naming-guide v1.2.
+- 점검(Flyway 번호 재정렬 전): table/V1~V10, data/V1~V7, `docs/api/*.openapi.yaml`을 db-naming-rules v1.2·api-guide v1.1로 점검. DB 컬럼은 모두 규칙에 맞아 마이그레이션 변경 없음.
+- 문의 API(D-NAME-11): `homepage-inquiry.openapi.yaml` 0.3.0. 요청 `inquiryDesc` → `inquiryCont`, 응답 `receivedAt` → `regDt`, 길이를 DB와 같게(`email` 254, `budgetDesc`·`hopeDesc` 1000, `inquiryCont` 4000). 코드 `InquirySubmitRequest`·`InquirySubmitResponse`·`HpInquiry`·`InquiryService`, 테스트 `InquiryApiTest`.
+- `_no` 정의(D-NAME-12): 외부 기관이 발급한 등록번호 포함. `biz_reg_no` 유지. db-naming-rules v1.5, db-naming-guide v1.2.
 - 검증: `./gradlew build`(JDK 21) 통과, 테스트 47건(InquiryApiTest 11·AuthApiTest 14·CodeApiTest 11·QuoteSchemaMigrationTest 10·ApiPermissionDeclarationTest 1). office-web `vite build` 통과.
 - Cursor 할 일: homepage-web 문의 폼을 붙일 때 `inquiryCont`·`regDt` 사용. 계약 변경 검수.
-- 배열 필드(D-NAME-13): api-guide v1.2 3장에 "원소 컬럼 camelCase 복수형" 추가. 로그인 응답 `roles`·`modules` → `roleCds`·`moduleCds`(`office-auth.openapi.yaml` 0.3.0, `LoginUser`·`AuthService`·`AuthController`·`AuthApiTest`, office-web `session.jsx`·`ApiCheckPage.jsx`·`api/session.js`). `LoginUser` serialVersionUID 3이라 기존 로그인 세션은 다시 로그인해야 한다.
+- 배열 필드(D-NAME-13): api-guide v1.3 3장에 "원소 컬럼 camelCase 복수형" 추가. 로그인 응답 `roles`·`modules` → `roleCds`·`moduleCds`(`office-auth.openapi.yaml` 0.5.0, `LoginUser`·`AuthService`·`AuthController`·`AuthApiTest`, office-web `session.jsx`·`ApiCheckPage.jsx`·`api/session.js`). `LoginUser` serialVersionUID 3이라 기존 로그인 세션은 다시 로그인해야 한다.
+
+## 2026-12-19 홈페이지 문의 첨부파일 (Claude, 브랜치 `claude/project-thread-93s4jb`, Flyway 정리 브랜치 `claude/project-thread-oozwf4` 위에서 작업)
+
+- 의도·설계: `docs/intent/homepage-attachment.md`(확정). 결정 D-FILE-1~6: multipart 한 번에 제출, 최대 3개·합계 20MB, pdf·jpg·jpeg·png·doc(x)·xls(x)·ppt(x)·hwp(x)만(확장자 + 시그니처), 바이러스 검사 없음(1차), 공통 `tb_cm_file_m` + 업무별 `_s`, 저장소는 로컬 디스크(Object Storage는 C-4 뒤).
+- 마이그레이션: table/V9 `V9__cm_file_m.sql`(`tb_cm_file_m`, `tb_hp_inquiry_file_s`, 모든 컬럼 한글 COMMENT). table/V6 주석의 "첨부 Out of scope" 문구를 고쳤다(체크섬 변경, Flyway 정리 브랜치와 같이 로컬 DB 1회 초기화로 해결).
+- 코드: `common` `file`(AttachmentType·FileStorage·LocalFileStorage·FileService·CmFile·FileConfig), `ErrorCode.PAYLOAD_TOO_LARGE`(413), `FieldErrorCode` `TOO_MANY_FILES`·`FILE_TOO_LARGE`·`FILE_TYPE_NOT_ALLOWED`. `homepage-app` multipart 접수(`InquiryController.submitWithFiles`), `InquiryAttachments`, `HpInquiryFile`, 413 전역 처리. 설정 `miworks.inquiry.attachment.*`, `miworks.file.local-root`(환경 변수 `MIWORKS_FILE_ROOT`, 기본 `data/files`, .gitignore 추가), `spring.servlet.multipart` 20MB/21MB.
+- 문서: OpenAPI `homepage-inquiry` v0.2.0, api-guide v1.2, db-naming-rules v1.4(도메인 `FILE_EXT`·`FILE_PATH`·`FILE_SIZE`, `HASH` 용도), requirements v1.5, db-migration(table V1~V9), decisions 2026-12-19 홈페이지 문의 첨부.
+- 테스트: `InquiryAttachmentApiTest` 11건 + 기존 `InquiryApiTest` 11건 통과, office-app 전체(COMMENT 검사 포함) 통과.
+- 화면(Cursor 할 일): 문의 화면 API 연결(`homepage-web/src/api/inquiries.js`, `ContactPage.jsx`)은 메인 체크아웃 develop에 커밋 안 된 작업으로만 있어 건드리지 않았다. 연결할 때 첨부가 있으면 `FormData`에 `inquiry`(JSON Blob, `application/json`)와 `files`(최대 3개)를 넣어 보내고, 400 필드 `files`·413 `PAYLOAD_TOO_LARGE`를 문구로 보여 준다. `input accept`는 안내용(서버가 최종 검사).
+- 범위 밖: 문의함 첨부 다운로드 API(권한·감사 `VIEW_PI`), 개인정보 파기 시 첨부 삭제, 고아 파일 정리 배치, Object Storage 구현, ClamAV.
+
+## 2026-12-19 Flyway 정리·COMMENT 채우기 (Claude, 브랜치 `claude/project-thread-oozwf4`)
+
+- COMMENT: 빠져 있던 컬럼 COMMENT 164개를 각 테이블을 만든 SQL에 직접 넣었다. 누락 검사 `TableCommentMigrationTest` 추가(D-MIG-3).
+- 통합·번호 재정렬(B안, D-MIG-2): table V1~V8, data V1~V5. 옛 번호와 새 번호 대응표는 `docs/db-migration.md` v1.1.
+- 규칙 변경(D-MIG-1): 운영·공유 DB 전에는 기존 파일을 고치고 로컬 DB 초기화, 생긴 뒤에는 새 버전만. `CLAUDE.md` 작업 원칙 4도 같이 바꿨다.
+- ID·비밀번호 찾기(`claude/project-thread-w6i3td`)의 table/V11 컬럼 4개·인덱스 2개·COMMENT는 이 브랜치 table/V1에 들어 있다. 그 브랜치는 V11 파일을 지워야 한다(머지 순서와 관계없이 최종 상태에 V11이 없어야 함).
+- 다음 할 일: PC 로컬 DB 1회 초기화(`db-migration.md` 「초기화」) 후 office-app 기동 확인.
+- 지난 기록(decisions·handoff 이전 항목, 명명규칙 부록 A)의 번호는 그 시점 번호라 고치지 않았다.
 
 ## 2026-12-19 견적 슬라이스 설계·API 계약 초안 (Claude, 브랜치 `claude/project-thread-4t5903`, WBS P1-02)
 

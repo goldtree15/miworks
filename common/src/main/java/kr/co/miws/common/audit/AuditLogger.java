@@ -28,6 +28,10 @@ public class AuditLogger {
     public static final String ACCT_LOCK = "ACCT_LOCK";
     public static final String PW_CHANGE = "PW_CHANGE";
     public static final String PW_KEEP = "PW_KEEP";
+    /** 비밀번호 찾기: 임시 비밀번호 문자 발송. */
+    public static final String PW_RESET = "PW_RESET";
+    /** ID 찾기: 로그인 ID 문자 발송. */
+    public static final String ID_FIND = "ID_FIND";
     // 업무 데이터 변경
     public static final String CREATE = "CREATE";
     public static final String UPDATE = "UPDATE";

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 엠아이웍스 홈페이지 공개 API — 문의 접수
-  version: 0.2.0
+  version: 0.3.0
   description: |
     홈페이지 문의(contact) 폼 제출 API. 서버: homepage-app (로컬 8081).
     로컬 개발 시 homepage-web(Vite 5500)이 `/api`를 8081로 프록시하므로 CORS 설정이 필요 없다.
@@ -12,6 +12,7 @@ info:
     - 응답에 개인정보를 되돌려 주지 않는다.
     - 접수번호 형식 `INQ-YYYYMMDD-NNNN`(Asia/Seoul 일자, 일자별 순번)은 **제안(미확정)** 이다. 프론트는 형식을 파싱하지 말고 문자열로만 표시한다.
     - 스팸 방지(제안): 허니팟 필드 `website` + IP별 제출 횟수 제한(기본 10분에 5건, 설정 가능).
+    - 첨부(확정 2026-12-19, `docs/intent/homepage-attachment.md`): 첨부가 있으면 `multipart/form-data`로 보낸다. 최대 3개, 합계 20MB, 허용 형식 pdf·jpg·jpeg·png·doc·docx·xls·xlsx·ppt·pptx·hwp·hwpx. 서버는 확장자와 파일 내용(시그니처)을 함께 확인한다. 공개 API는 첨부를 내려주지 않는다.
 servers:
   - url: http://localhost:8081
     description: 로컬 homepage-app
@@ -21,7 +22,15 @@ paths:
       operationId: submitInquiry
       summary: 문의 접수
       description: |
-        검증 순서: 제출 횟수 제한(429) → 허니팟 → 입력 검증(400) → 저장(201).
+        검증 순서: 제출 횟수 제한(429) → 허니팟 → 입력·첨부 검증(400) → 저장(201).
+
+        **요청 형식**: 첨부가 없으면 `application/json`, 첨부가 있으면 `multipart/form-data`.
+        multipart는 part `inquiry`(Content-Type `application/json`, JSON 본문과 같은 모양)와 part `files`(파일, 0~3개, 같은 이름으로 반복)로 보낸다.
+        파일을 고르지 않은 빈 `files` part는 무시한다.
+
+        **첨부 검증**(오류는 필드 `files` 하나로, 필드당 하나): 개수 초과 `TOO_MANY_FILES` → 빈 파일·합계 20MB 초과 `FILE_TOO_LARGE` → 확장자·내용 불일치 `FILE_TYPE_NOT_ALLOWED`.
+        요청 전체가 서버 상한(21MB)을 넘으면 본문을 읽기 전에 413 `PAYLOAD_TOO_LARGE`를 돌려준다.
+        허니팟에 걸리면 첨부도 저장하지 않는다.
 
         **허니팟**: `website`에 값이 있으면 저장하지 않고 정상처럼 201을 돌려준다(가짜 접수번호).
         화면에서는 이 필드를 사람 눈에 보이지 않게 두고(예: 화면 밖 배치, `tabindex="-1"`, `autocomplete="off"`) 항상 빈 값으로 보낸다.
@@ -60,6 +69,14 @@ paths:
                   inquiryTp: EXHIB
                   inquiryCont: We would like a quote for an exhibition booth.
                   consentYn: "Y"
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InquirySubmitMultipart'
+            encoding:
+              inquiry:
+                contentType: application/json
+              files:
+                contentType: application/pdf, image/jpeg, image/png, application/msword, application/vnd.ms-excel, application/vnd.ms-powerpoint, application/x-hwp, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.openxmlformats-officedocument.presentationml.presentation, application/hwp+zip, application/octet-stream
       responses:
         '201':
           description: 접수 완료(허니팟에 걸린 경우에도 같은 모양으로 응답)
@@ -93,6 +110,25 @@ paths:
                     code: INVALID_REQUEST
                     message: 요청 형식이 올바르지 않습니다.
                     fieldErrors: []
+                fileType:
+                  summary: 허용하지 않는 첨부 형식
+                  value:
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해 주세요.
+                    fieldErrors:
+                      - field: files
+                        code: FILE_TYPE_NOT_ALLOWED
+                        message: pdf, jpg, png, 오피스(doc·xls·ppt), 한글(hwp) 파일만 올릴 수 있습니다.
+        '413':
+          description: multipart 요청 전체가 서버 상한(21MB)을 넘음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: PAYLOAD_TOO_LARGE
+                message: 요청 크기가 너무 큽니다. 첨부파일 크기를 확인해 주세요.
+                fieldErrors: []
         '429':
           description: 제출 횟수 제한 초과
           headers:
@@ -168,6 +204,22 @@ components:
         website:
           type: string
           description: 허니팟. 화면에서 숨기고 항상 빈 값으로 보낸다
+    InquirySubmitMultipart:
+      type: object
+      required: [inquiry]
+      properties:
+        inquiry:
+          $ref: '#/components/schemas/InquirySubmitRequest'
+        files:
+          type: array
+          maxItems: 3
+          description: |
+            첨부파일(선택). 최대 3개, 합계 20MB.
+            허용 확장자 pdf, jpg, jpeg, png, doc, docx, xls, xlsx, ppt, pptx, hwp, hwpx(대소문자 무시).
+            zip 등 압축·실행파일·svg·html은 받지 않는다. 확장자가 맞아도 내용이 그 형식이 아니면 거부한다.
+          items:
+            type: string
+            format: binary
     InquirySubmitResponse:
       type: object
       required: [inquiryNo, regDt]
@@ -186,7 +238,7 @@ components:
       properties:
         code:
           type: string
-          enum: [VALIDATION_FAILED, INVALID_REQUEST, RATE_LIMITED]
+          enum: [VALIDATION_FAILED, INVALID_REQUEST, PAYLOAD_TOO_LARGE, RATE_LIMITED]
         message:
           type: string
           description: 사람이 읽는 메시지(국문). 다국어 화면은 code로 문구를 고른다
@@ -203,6 +255,6 @@ components:
           description: 요청 필드 이름(예 contactNm). 필드당 하나만 온다
         code:
           type: string
-          enum: [REQUIRED, TOO_LONG, INVALID_FORMAT, INVALID_CODE, CONSENT_REQUIRED]
+          enum: [REQUIRED, TOO_LONG, INVALID_FORMAT, INVALID_CODE, CONSENT_REQUIRED, TOO_MANY_FILES, FILE_TOO_LARGE, FILE_TYPE_NOT_ALLOWED]
         message:
           type: string

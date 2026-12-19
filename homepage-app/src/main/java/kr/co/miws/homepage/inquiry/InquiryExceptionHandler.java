@@ -10,6 +10,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -25,7 +27,8 @@ public class InquiryExceptionHandler {
                 new ApiError(ErrorCode.VALIDATION_FAILED.name(), "입력 값을 확인해 주세요.", e.getFieldErrors()));
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, HttpMediaTypeNotSupportedException.class})
+    @ExceptionHandler({HttpMessageNotReadableException.class, HttpMediaTypeNotSupportedException.class,
+            MissingServletRequestPartException.class, MultipartException.class})
     public ResponseEntity<ApiError> unreadable(Exception e) {
         return ResponseEntity.badRequest().body(
                 new ApiError(ErrorCode.INVALID_REQUEST.name(), "요청 형식이 올바르지 않습니다.", List.of()));

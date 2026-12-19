@@ -22,7 +22,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import kr.co.miws.common.file.AttachmentType;
+import kr.co.miws.common.file.CmFile;
+import kr.co.miws.common.file.FileService;
+import kr.co.miws.common.file.StoredFile;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 홈페이지 문의 접수. 로그에는 접수번호만 남기고 개인정보(이름·연락처·이메일·본문)는 남기지 않는다.
@@ -33,29 +38,47 @@ public class InquiryService {
     static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final Logger log = LoggerFactory.getLogger(InquiryService.class);
 
+    /** 저장소 안 문의 첨부 폴더. 경로: hp/inquiry/yyyy/MM/{file_key} */
+    static final String FILE_DIR = "hp/inquiry";
+
     private final HpInquiryRepository repository;
+    private final HpInquiryFileRepository fileLinkRepository;
     private final InquiryNoGenerator noGenerator;
     private final InquiryCodeChecker codeChecker;
+    private final InquiryAttachments attachments;
+    private final FileService fileService;
     private final Validator validator;
     private final ApplicationEventPublisher events;
+    private final TransactionTemplate tx;
     private final Clock clock;
 
-    public InquiryService(HpInquiryRepository repository, InquiryNoGenerator noGenerator,
-            InquiryCodeChecker codeChecker, Validator validator, ApplicationEventPublisher events, Clock clock) {
+    public InquiryService(HpInquiryRepository repository, HpInquiryFileRepository fileLinkRepository,
+            InquiryNoGenerator noGenerator, InquiryCodeChecker codeChecker, InquiryAttachments attachments,
+            FileService fileService, Validator validator, ApplicationEventPublisher events, TransactionTemplate tx,
+            Clock clock) {
         this.repository = repository;
+        this.fileLinkRepository = fileLinkRepository;
         this.noGenerator = noGenerator;
         this.codeChecker = codeChecker;
+        this.attachments = attachments;
+        this.fileService = fileService;
         this.validator = validator;
         this.events = events;
+        this.tx = tx;
         this.clock = clock;
     }
 
-    /**
-     * 허니팟이 채워져 있으면 저장하지 않고 가짜 성공을 돌려준다.
-     * 그 외에는 검증 후 저장한다(검증 실패 시 {@link InquiryValidationException}).
-     */
-    @Transactional
+    /** 첨부 없는 제출(JSON). */
     public InquirySubmitResponse submit(InquirySubmitRequest raw) {
+        return submit(raw, List.of());
+    }
+
+    /**
+     * 허니팟이 채워져 있으면 파일까지 저장하지 않고 가짜 성공을 돌려준다.
+     * 그 외에는 입력·첨부를 검증하고(실패 시 {@link InquiryValidationException}), 첨부를 저장소에 쓴 뒤
+     * 문의·파일 메타·연결을 한 트랜잭션으로 저장한다. 트랜잭션이 실패하면 저장소에 쓴 파일을 지운다.
+     */
+    public InquirySubmitResponse submit(InquirySubmitRequest raw, List<MultipartFile> rawFiles) {
         Instant now = clock.instant();
         if (raw.honeypotFilled()) {
             log.info("문의 허니팟 감지: 저장하지 않음");
@@ -63,18 +86,35 @@ public class InquiryService {
         }
 
         InquirySubmitRequest req = raw.normalized();
-        validate(req);
+        List<MultipartFile> files = InquiryAttachments.present(rawFiles);
+        List<AttachmentType> types = validate(req, files);
 
-        String inquiryNo = noGenerator.next(now.atZone(SEOUL).toLocalDate());
-        HpInquiry saved = repository.save(
-                HpInquiry.newPublicSubmission(inquiryNo, req, LocalDateTime.ofInstant(now, SEOUL)));
-        events.publishEvent(new InquirySubmittedEvent(saved.getSeq(), inquiryNo));
-        log.info("문의 접수 완료 inquiryNo={}", inquiryNo);
+        LocalDateTime nowKst = LocalDateTime.ofInstant(now, SEOUL);
+        List<StoredFile> stored = files.isEmpty() ? List.of() : fileService.store(FILE_DIR, files, types, nowKst);
+        String inquiryNo;
+        try {
+            inquiryNo = tx.execute(status -> save(req, stored, now, nowKst));
+        } catch (RuntimeException e) {
+            fileService.discard(stored);
+            throw e;
+        }
+        log.info("문의 접수 완료 inquiryNo={} files={}", inquiryNo, stored.size());
         OffsetDateTime regDt = now.atZone(SEOUL).toOffsetDateTime();
         return new InquirySubmitResponse(inquiryNo, regDt);
     }
 
-    private void validate(InquirySubmitRequest req) {
+    private String save(InquirySubmitRequest req, List<StoredFile> stored, Instant now, LocalDateTime nowKst) {
+        String inquiryNo = noGenerator.next(now.atZone(SEOUL).toLocalDate());
+        HpInquiry saved = repository.save(HpInquiry.newPublicSubmission(inquiryNo, req, nowKst));
+        for (int i = 0; i < stored.size(); i++) {
+            CmFile file = fileService.save(stored.get(i), HpInquiry.GUEST_ID, nowKst);
+            fileLinkRepository.save(HpInquiryFile.publicSubmission(saved.getSeq(), file.getSeq(), i, nowKst));
+        }
+        events.publishEvent(new InquirySubmittedEvent(saved.getSeq(), inquiryNo));
+        return inquiryNo;
+    }
+
+    private List<AttachmentType> validate(InquirySubmitRequest req, List<MultipartFile> files) {
         List<ApiError.FieldError> errors = new ArrayList<>();
         Set<String> failed = new java.util.HashSet<>();
         Set<ConstraintViolation<InquirySubmitRequest>> violations = validator.validate(req);
@@ -97,9 +137,11 @@ public class InquiryService {
         if (!failed.contains("consentYn") && !"Y".equals(req.consentYn())) {
             errors.add(new ApiError.FieldError("consentYn", "CONSENT_REQUIRED", "개인정보 수집·이용에 동의해야 합니다."));
         }
+        List<AttachmentType> types = attachments.check(files, errors);
         if (!errors.isEmpty()) {
             throw new InquiryValidationException(errors);
         }
+        return types;
     }
 
     private static int priority(Annotation a) {

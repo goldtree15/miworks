@@ -21,7 +21,7 @@
 
 ### 범위 밖(이번에 하지 않음)
 - 담당자 알림 메일, 카카오톡 알림
-- 첨부파일(table/V7에서도 범위 밖)
+- ~~첨부파일~~ → 2026-12-19 반영(D-FILE-1~6)
 - 그룹웨어 문의함(목록·상세·상태 변경·답장 메일)
 - 1년 경과 개인정보 파기 배치(expire_dt, pi_del_yn)
 - CAPTCHA
@@ -37,7 +37,7 @@
 | D-AUTH-2 | 유휴 로그아웃 | 확정(Q-115) | 30분(`server.servlet.session.timeout`). 모바일도 같다. |
 | D-AUTH-3 | 로그인 실패 잠금 | 확정(Q-115) | 연속 5회 실패 시 `lock_yn='Y'`, 423. 잠긴 계정은 비밀번호를 확인하지 않는다. 성공 시 실패 횟수 0. 자동 해제 없음. 해제 API(관리자 해제·재설정 메일)는 사원관리 슬라이스. |
 | D-AUTH-4 | 비밀번호 정책 | 제안 | 기획서 확정: 8자 이상 + 영문 + 숫자 + 특수문자. 추가 제안: 최대 64자, 공백 없는 ASCII만(bcrypt 72바이트 한계). |
-| D-AUTH-5 | 재사용 금지 | 확정(Q-115) | 현재·직전 비밀번호 재사용 금지. table/V9 `prev_password_hash` 추가. |
+| D-AUTH-5 | 재사용 금지 | 확정(Q-115) | 현재·직전 비밀번호 재사용 금지. table/V9 `prev_password_hash` 추가(2026-12-19 재정렬 후 table/V1 CREATE에 포함, D-MIG-2). |
 | D-AUTH-6 | 첫 로그인 변경 강제 | 확정 | `pw_init_yn='Y'`면 변경 전까지 인증 API 외 `/api/**` 403 `PASSWORD_CHANGE_REQUIRED`(서버 필터). |
 | D-AUTH-7 | 90일 변경 알람 | 확정(Q-115) | `pw_chg_dt` 후 90일이면 `passwordExpired=true`. 막지 않고 알람만. "유지"(`/password/keep`)는 `pw_chg_dt`를 갱신한다. |
 | D-AUTH-8 | 해시 | 제안 | `DelegatingPasswordEncoder`(기본 `{bcrypt}`). 접두어로 알고리즘을 구분하므로 argon2id로 바꿀 수 있다. 해시 형식이 아닌 값(data/V2 자리표시)은 불일치로 처리. |
@@ -45,13 +45,18 @@
 | D-AUTH-10 | CSRF | 제안 | 쿠키 `XSRF-TOKEN` + 헤더 `X-XSRF-TOKEN`. 로그인만 예외(세션 없는 상태·JSON 본문만). 로그인 성공 시 토큰 재발급, 세션 ID 변경(세션 고정 방지). |
 | D-AUTH-11 | 감사 로그 | 제안 | `tb_cm_audit_h`에 `LOGIN`, `LOGIN_FAIL`(reason: UNKNOWN_ID/BAD_PASSWORD/LOCKED/DISABLED), `ACCT_LOCK`, `LOGOUT`, `PW_CHANGE`(성공·현재 비밀번호 불일치), `PW_KEEP`. 없는 ID 실패는 입력값을 남기지 않는다(login_id NULL). 세션 만료 로그아웃은 기록하지 않는다(미확정). AUDIT_TP 공통코드는 미확정이라 상수. **2026-12-18 확정(명명규칙)**: 감사 `log_dt`를 없애고 `reg_dt`(발생 일시) 하나만 쓴다. `reg_id`는 NOT NULL, 로그인 전 행위(없는 ID 실패 등)는 `ANONYMOUS`. 사유 `reason` → `action_desc` `VARCHAR(1000)`, `target_type_cd` → `target_tp`, `target_id` → `target_key`. `result_cd` 유지(`db-naming-rules.md` 부록 A.2·A.4). |
 | D-AUTH-12 | 권한 표현 | 제안 | 세션 principal `LoginUser`(roles, modules). Spring 권한 `ROLE_{역할}`, `MODULE_{SYS_CD}`. 업무 API는 이 권한으로 서버 검사한다. 모듈 권한이 없어도 로그인은 된다(Q-133). |
-| D-AUTH-13 | 로컬 시드 비밀번호 | 제안 | data/V2 자리표시 해시는 local 프로필에서 환경 변수 `MIWORKS_AUTH_DEV_INIT_PASSWORD`가 있으면 그 값의 해시로 바꾼다(`pw_init_yn='Y'` 유지). 값은 저장소에 두지 않는다. 환경별 SQL 분기 대신 앱 코드로 처리. |
+| D-AUTH-13 | 로컬 시드 비밀번호 | 제안 | data/V2(2026-12-19 재정렬 후 data/V1) 자리표시 해시는 local 프로필에서 환경 변수 `MIWORKS_AUTH_DEV_INIT_PASSWORD`가 있으면 그 값의 해시로 바꾼다(`pw_init_yn='Y'` 유지). 값은 저장소에 두지 않는다. 환경별 SQL 분기 대신 앱 코드로 처리. |
 | D-AUTH-14 | 클라이언트 IP | 미확정 | remoteAddr만 사용. 네이버 클라우드 LB 구성 확정 후 X-Forwarded-For 처리. |
 | D-AUTH-15 | 일시 기준 | 확정 · 코드 전환 완료(2026-12-18) | `last_login_dt`, `pw_chg_dt`, `lock_dt`, `upd_dt`, 감사 `reg_dt`는 **KST(Asia/Seoul)** 기준으로 저장한다(D-INQ-9와 같은 기준). 기존 UTC 코드·설정은 2026-12-18 KST로 전환했다(`db-naming-rules.md` 부록 A.5). 감사 `log_dt`는 없앤다(D-AUTH-11). |
 | D-AUTH-16 | Flyway 위치 | 제안 | 새 마이그레이션은 `db/migration/table/`에 둔다(`docs/db-migration.md`). 폴더별 넘버링 전환 후 번호 table/V9. |
+| D-AUTH-17 | ID·비밀번호 찾기 발송 수단 | 확정(사용자, 2026-12-19) | 문자(SMS). 수단은 네이버 클라우드 SENS. 앱은 `SmsSender` 인터페이스로만 보내고, SENS 구현은 발신번호 등록 후 붙인다(`miworks.sms.provider`). 그 전 기본값 `none`은 실제로 보내지 않고 "보냈다는 사실"만 로그에 남긴다. 번호·본문은 로그에 남기지 않는다. 요구사항의 "재설정 메일"(REQ-CM-006)은 문자로 바꿨다. 관리자 초기 비밀번호 메일(REQ-GW-005)은 그대로 |
+| D-AUTH-18 | 사번·휴대전화 위치 | 확정(사용자, 2026-12-19) | 사원 테이블이 없어 table/V1로 `tb_cm_user_m`에 `emp_no`(사번, 비어 있지 않으면 UNIQUE), `mobile_tel`(숫자만)을 추가. 사원관리 슬라이스에서 사원 테이블이 생기면 이전 여부를 다시 정한다 |
+| D-AUTH-19 | 발송 대상 | 확정(사용자, 2026-12-19) | 사원 정보에 **등록된 휴대전화로만** 보낸다. 사용자가 입력한 번호로는 보내지 않는다(본인 확인 불가). 등록 번호가 없으면 보내지 않고 화면은 관리자 문의를 안내한다(비밀번호 찾기 화면 의도 문서의 휴대전화 입력 단계는 뺀다) |
+| D-AUTH-20 | 임시 비밀번호 | 확정(사용자, 2026-12-19) | 기존 비밀번호는 바꾸지 않고 `temp_password_hash`·`temp_password_expire_dt`에 따로 저장(30분 유효, 정책을 만족하는 10자). 임시 비밀번호로 로그인하면 잠금 해제 + `pw_init_yn='Y'`(변경 강제), 변경 화면용으로 만료를 30분 다시 늘린다. 변경 시 현재 비밀번호 칸에 임시 비밀번호를 받고, 직전 비밀번호는 기존 비밀번호로 남긴다. 임시 비밀번호는 새 비밀번호로 쓸 수 없다. 기존 비밀번호로 로그인하거나 변경하면 임시 비밀번호를 지운다. 감사 `LOGIN`(action_desc `TEMP_PASSWORD`) |
+| D-AUTH-21 | 찾기 응답·요청 제한 | 확정(사용자, 2026-12-19) | 일치·휴대전화 등록·사용중지·제한 초과와 상관없이 같은 `204`(D-AUTH-9와 같은 원칙). 같은 계정에 하루(KST) 5회까지(ID·비밀번호 각각, 감사 로그 성공 건수로 센다). 감사 `PW_RESET`·`ID_FIND`, 실패 사유 `UNKNOWN_ID`·`NO_MOBILE`·`DISABLED`·`DAILY_LIMIT`·`NO_MATCH_*`(없는 ID는 입력값을 남기지 않음). CSRF는 필요. 문자 발송 실패는 500, 임시 비밀번호는 저장하지 않는다. 응답 시간 차이(발송 여부)는 사용자 20명 규모라 따로 맞추지 않는다 |
 
 ### 범위 밖(이번에 하지 않음)
-- 잠금 해제·임시 비밀번호 발급·재설정 메일(사원관리 슬라이스, 메일 호스팅 미확정)
+- 관리자 잠금 해제·관리자 초기 비밀번호 발급 메일(사원관리 슬라이스, 메일 호스팅 미확정). 본인 해제는 비밀번호 찾기(D-AUTH-20)
 - 90일 미접속 사용권한 회수 배치(Q-133)
 - 최초 접속 개인정보 활용 동의
 - 관리자 메뉴 비밀번호 재확인(Q-115)
@@ -90,7 +95,7 @@
 | D-API-7 | JVM timezone | 확정(수정) | UTC JVM(리눅스 컨테이너 등)에서 `hibernate.jdbc.time_zone: Asia/Seoul` 때문에 JPA로 저장한 일시가 +9시간 어긋나는 문제를 확인했다(메인 PC는 JVM이 KST라 드러나지 않음). `common` `KstTimeZoneEnvironmentPostProcessor`가 앱 시작(테스트 포함) 때 JVM 기본 timezone을 Asia/Seoul로 고정한다(db-naming-rules §2.7 b). 기존 DB 값 보정은 운영 DB가 없어 필요 없다. |
 | D-API-8 | 계층 | 제안 | 엔티티·리포지토리·서비스는 테이블 접두 모듈(`cm`→common, `gw`→groupware, `erp`→erp), 컨트롤러·DTO는 앱. `BaseEntity`(seq·use_yn·reg_*·upd_*)를 JPA Auditing으로 채운다. 이관 대상: `auth.CmUser`, `HpInquiry`(D-INQ-10). |
 | D-API-9 | 감사 로그 | 제안 | 업무 데이터 등록·수정은 같은 트랜잭션에서 `CREATE`/`UPDATE` 기록. `target_tp` = 테이블명(`tb_` 제외) 대문자(`CM_CODE_M`), `target_key` = 업무 키(복합 `:`), `changed_cols` = 바뀐 컬럼 이름, `menu_cd` = 요청의 `@MenuAuth`. 로그인 계열 `target_tp`도 `USER` → `CM_USER_M`. |
-| D-API-10 | 공통코드 시드 | 제안 | data/V5: `YN_CD`(Y/N), `SYS_CD`(CM/GW/ERP/HP), `NUMBERING_TP`(INQ만 — EMP·ASSET·QUOTE는 해당 슬라이스에서). data/V6: 메뉴 `CM_CODE`(/cm/codes) + `ADMIN` 조회·등록·수정 + 시드 `admin`에 CM 모듈. |
+| D-API-10 | 공통코드 시드 | 제안 | (2026-12-19 재정렬 후 data/V3·data/V4) data/V5: `YN_CD`(Y/N), `SYS_CD`(CM/GW/ERP/HP), `NUMBERING_TP`(INQ만 — EMP·ASSET·QUOTE는 해당 슬라이스에서). data/V6: 메뉴 `CM_CODE`(/cm/codes) + `ADMIN` 조회·등록·수정 + 시드 `admin`에 CM 모듈. |
 | D-API-11 | 동시 수정 | 미확정 | 낙관적 잠금(버전·upd_dt 비교)은 하지 않았다. 필요해지면 규칙으로 추가한다. |
 
 ## 2026-12-18 ERP 추가 요구사항 (고객 추가 요청 12건과 답변)
@@ -131,12 +136,42 @@
 | D-ERP-21 | 상태 전이 API | 제안 | `POST /api/{자원}/{키}/{행위}`(동사 kebab-case), 상태 충돌은 409 `INVALID_STATE`. api-guide 2장·4장과 `ErrorCode`에 반영, PR 검수에서 확정. |
 | D-ERP-22 | 상태 코드 이름 | 확정 | 견적 상태 보완요청을 `SUPPL` → `SUPPL_REQ`로 바꾼다(보완요청 유형 `SUPPL_TP.SUPPL`과 혼동 방지). |
 
-## 2026-12-19 명명규칙 비준수 정리 (API 필드·`_no` 정의)
+## 2026-12-19 Flyway 정리·COMMENT 규칙
 
-근거: GoldTree 답변(2026-12-19, 점검 결과 1번·2번 추천안, 3번 수정). 점검 범위: table/V1~V10, data/V1~V7, `docs/api/*.openapi.yaml`. DB 컬럼은 모두 규칙에 맞았다.
+근거: GoldTree 지시(2026-12-19): 테이블·컬럼 한글 COMMENT 필수, 새 버전 대신 기존 SQL 수정, 통합 가능한 파일 통합·번호 맞춤(B안), 규칙 문장 변경(추천안 승인). 반영: `docs/db-migration.md` v1.1, `CLAUDE.md` 작업 원칙 4.
 
 | # | 항목 | 상태 | 내용 |
 |---|---|---|---|
-| D-NAME-11 | 문의 API 필드 | 확정 | `homepage-inquiry.openapi.yaml` 0.2.0: 요청 `inquiryDesc` → `inquiryCont`(컬럼 `inquiry_cont`), 응답 `receivedAt` → `regDt`(컬럼 `reg_dt`). 길이 제한을 DB 컬럼과 같게(api-guide 12장): `email` 254, `budgetDesc`·`hopeDesc` 1000, `inquiryCont` 4000. homepage-web은 아직 이 API를 부르지 않아 화면 영향 없음. API 계약 담당(Cursor) 검수 필요 |
+| D-MIG-1 | 적용된 파일 규칙 | 확정 | 운영·공유 DB가 생기기 전에는 기존 Flyway 파일을 고치고 로컬 DB를 초기화한다. 생긴 뒤에는 적용된 파일을 고치지 않고 새 버전만 추가한다. D-NAME-10·D-ERP-20처럼 매번 예외로 두지 않고 이 규칙 하나로 정한다. |
+| D-MIG-2 | 통합·번호 재정렬 | 확정 | 폴더마다 빈 번호 없이 다시 매긴다(B안, table/data 번호를 업무별로 맞추지 않음). 결과 table V1~V8, data V1~V5. 빈 기준선 삭제, 사용자 테이블 ALTER(옛 table/V9, ID·비밀번호 찾기 V11)는 table/V1 CREATE에, 테스트 비밀번호(옛 data/V4)는 data/V1에 합침. 대응표는 `db-migration.md`. |
+| D-MIG-3 | 한글 COMMENT 필수 | 확정 | 테이블과 모든 컬럼(기본 컬럼 포함)에 한글 COMMENT를 단다. 누락은 `office-app` `TableCommentMigrationTest`가 잡는다(Flyway 이력 테이블 제외). |
+
+## 2026-12-19 홈페이지 문의 첨부
+
+근거: `docs/intent/homepage-attachment.md`(검토안 → GoldTree 결정 2026-12-19: 구현까지, 나머지는 추천안). 요구사항 REQ-HP-020.
+
+| # | 항목 | 상태 | 내용 |
+|---|---|---|---|
+| D-FILE-1 | 업로드 방식 | 확정 | 같은 `POST /api/public/inquiries`가 첨부 있으면 `multipart/form-data`(part `inquiry`=JSON, part `files`=파일)를 받는다. 첨부 없는 JSON 요청도 그대로 받는다. 임시 업로드 API·사전 서명 URL은 두지 않는다. 순서: 횟수 제한 → 허니팟(파일도 저장 안 함) → 입력·첨부 검증 → 저장소 쓰기 → DB 한 트랜잭션. DB가 실패하면 쓴 파일을 지운다. |
+| D-FILE-2 | 개수·크기 | 확정 | 최대 3개, 합계 20MB(`miworks.inquiry.attachment.*`). 서버 multipart 상한은 파일 20MB·요청 21MB, 넘으면 413 `PAYLOAD_TOO_LARGE`. 앞단 Nginx·로드밸런서도 같은 상한으로 맞춘다(운영 구성 때). |
+| D-FILE-3 | 허용 형식 | 확정 | pdf, jpg, jpeg, png, doc, docx, xls, xlsx, ppt, pptx, hwp, hwpx. zip 등 압축·실행파일·svg·html은 받지 않는다. 확장자 + 파일 시그니처를 함께 확인한다(pdf·jpeg·png 매직 바이트, doc·xls·ppt·hwp는 OLE2, docx·xlsx·pptx는 zip 안 `[Content_Types].xml`, hwpx는 zip 안 `mimetype`). 라이브러리(Tika)는 쓰지 않고 `common` `AttachmentType`에 둔다. |
+| D-FILE-4 | 바이러스 검사 | 확정 | 1차는 하지 않는다. 대신 형식 검사, 저장 이름 UUID, 다운로드는 `Content-Disposition: attachment`·`nosniff`로만 내린다(다운로드 API는 문의함 슬라이스). 필요해지면 ClamAV를 붙인다. |
+| D-FILE-5 | 테이블 | 확정 | 공통 `tb_cm_file_m`(파일 메타) + 업무별 연결 `_s`(이번 `tb_hp_inquiry_file_s`). table/V9. 원래 파일명은 개인정보 파기 대상(`file_nm` NULL 허용). MIME은 저장하지 않고 확장자로 정한다. |
+| D-FILE-6 | 저장소 | 제안 | `common` `FileStorage` 인터페이스, 지금 구현은 로컬 디스크(`miworks.file.local-root`, 환경 변수 `MIWORKS_FILE_ROOT`, 기본 `data/files`). 경로 `hp/inquiry/yyyy/MM/{file_key}`. 운영 Object Storage(S3 호환) 구현은 저장소 계약(C-4) 뒤에 추가한다. 운영에서 로컬 디스크를 쓰면 컨테이너 밖 볼륨이어야 한다. |
+
+### 범위 밖(이번에 하지 않음)
+- 그룹웨어 문의함의 첨부 목록·다운로드 API(권한 검사, 감사 로그)
+- 개인정보 파기 배치에서 첨부 실제 삭제(`del_yn`, `file_nm` NULL)
+- 고아 파일 정리 배치(DB 저장 실패 후 삭제까지 실패한 경우)
+- Object Storage 구현, 바이러스 검사, 미리보기·썸네일
+- 담당자 알림 메일의 첨부 표시(D-INQ-7)
+
+## 2026-12-19 명명규칙 비준수 정리 (API 필드·`_no` 정의)
+
+근거: GoldTree 답변(2026-12-19, 점검 결과 1번·2번 추천안, 3번 수정). 점검 범위(점검 당시 번호): table/V1~V10, data/V1~V7, `docs/api/*.openapi.yaml`. DB 컬럼은 모두 규칙에 맞았다.
+
+| # | 항목 | 상태 | 내용 |
+|---|---|---|---|
+| D-NAME-11 | 문의 API 필드 | 확정 | `homepage-inquiry.openapi.yaml` 0.3.0: 요청 `inquiryDesc` → `inquiryCont`(컬럼 `inquiry_cont`), 응답 `receivedAt` → `regDt`(컬럼 `reg_dt`). 길이 제한을 DB 컬럼과 같게(api-guide 12장): `email` 254, `budgetDesc`·`hopeDesc` 1000, `inquiryCont` 4000. homepage-web은 아직 이 API를 부르지 않아 화면 영향 없음. API 계약 담당(Cursor) 검수 필요 |
 | D-NAME-12 | `_no` 정의 | 확정 | `_no`는 우리가 채번한 번호에 더해 **외부 기관이 발급한 등록번호**(사업자등록번호 등)도 쓴다. `tb_erp_customer_m.biz_reg_no`는 그대로 둔다(마이그레이션 없음). 전화번호는 등록번호가 아니라 계속 `_tel` |
-| D-NAME-13 | 배열 필드 이름 | 확정 | 같은 컬럼 값의 목록은 **원소 컬럼 camelCase 복수형**(api-guide 3장 v1.2). `LoginUser.roles`·`modules` → `roleCds`·`moduleCds`(`office-auth.openapi.yaml` 0.3.0, 백엔드·office-web 함께). `originQuoteNos`는 이미 맞음. 세션 객체 `LoginUser` serialVersionUID 3으로 올림(기존 세션은 다시 로그인) |
+| D-NAME-13 | 배열 필드 이름 | 확정 | 같은 컬럼 값의 목록은 **원소 컬럼 camelCase 복수형**(api-guide 3장 v1.3). `LoginUser.roles`·`modules` → `roleCds`·`moduleCds`(`office-auth.openapi.yaml` 0.5.0, 백엔드·office-web 함께). `originQuoteNos`는 이미 맞음. 세션 객체 `LoginUser` serialVersionUID 3으로 올림(기존 세션은 다시 로그인) |
