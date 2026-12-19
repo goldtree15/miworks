@@ -9,7 +9,6 @@ import {
   INQUIRY_TYPE_CODES,
   buildInquiryPayload,
   checkAttachments,
-  filesFromForm,
   submitInquiry,
 } from '../api/inquiries.js'
 
@@ -36,8 +35,7 @@ export function ContactPage() {
   const f = p.form
   const [inquiryTp, setInquiryTp] = useState(INQUIRY_TYPE_CODES[0])
   const [consent, setConsent] = useState(false)
-  const [fileCount, setFileCount] = useState(0)
-  const [fileNames, setFileNames] = useState([])
+  const [selectedFiles, setSelectedFiles] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState(null)
 
@@ -47,7 +45,7 @@ export function ContactPage() {
     setSubmitting(true)
     setResult(null)
     const formEl = e.currentTarget
-    const files = filesFromForm(formEl)
+    const files = selectedFiles
     const attachmentError = checkAttachments(files)
     if (attachmentError) {
       setSubmitting(false)
@@ -67,8 +65,7 @@ export function ContactPage() {
       formEl.reset()
       setInquiryTp(INQUIRY_TYPE_CODES[0])
       setConsent(false)
-      setFileCount(0)
-      setFileNames([])
+      setSelectedFiles([])
       setResult({ status: 'success', inquiryNo: response.inquiryNo, receivedAt: response.receivedAt })
       return
     }
@@ -79,6 +76,8 @@ export function ContactPage() {
     })
   }
 
+  const fileCount = selectedFiles.length
+  const fileNames = selectedFiles.map((file) => file.name).filter(Boolean)
   const receivedLabel = result?.status === 'success' ? formatReceivedAt(result.receivedAt, content.locale) : null
   let statusText = f.after
   let statusClass = 'after'
@@ -286,9 +285,11 @@ export function ContactPage() {
                   multiple
                   accept={ATTACHMENT_ACCEPT}
                   onChange={(e) => {
-                    const files = e.target.files ? Array.from(e.target.files) : []
-                    setFileCount(files.length)
-                    setFileNames(files.map((file) => file.name).filter(Boolean))
+                    const added = e.target.files ? Array.from(e.target.files).filter((file) => file && file.name) : []
+                    if (added.length > 0) {
+                      setSelectedFiles((prev) => [...prev, ...added])
+                    }
+                    e.target.value = ''
                   }}
                 />
               </div>
