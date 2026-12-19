@@ -432,7 +432,7 @@ export const ko = {
           inquiryTp: '문의 유형',
           budgetDesc: '예산',
           hopeDesc: '희망 일정',
-          inquiryDesc: '문의 내용',
+          inquiryCont: '문의 내용',
           consentYn: '개인정보 동의',
           files: '첨부파일',
           unknown: '입력 항목',

@@ -439,7 +439,7 @@ export const en = {
           inquiryTp: 'Inquiry type',
           budgetDesc: 'Budget',
           hopeDesc: 'Timeline',
-          inquiryDesc: 'Message',
+          inquiryCont: 'Message',
           consentYn: 'Privacy consent',
           files: 'Attachment',
           unknown: 'Field',
