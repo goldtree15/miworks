@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, fieldErrorMap, setApiHandlers } from '../api/client.js'
 import { codeApi } from '../api/codes.js'
 import { sessionApi } from '../api/session.js'
+import PasswordInput from '../components/PasswordInput.jsx'
 
 const box = { border: '1px solid #ccc', borderRadius: 6, padding: 12, margin: '12px 0' }
 const err = { color: '#b00020', fontSize: 13 }
@@ -113,7 +114,7 @@ export default function ApiCheckPage() {
         ) : (
           <div>
             <input aria-label="loginId" value={login.loginId} onChange={(e) => setLogin({ ...login, loginId: e.target.value })} />
-            <input aria-label="password" type="password" value={login.password}
+            <PasswordInput aria-label="password" className="" value={login.password}
               onChange={(e) => setLogin({ ...login, password: e.target.value })} />
             <button onClick={doLogin}>로그인</button>
           </div>
@@ -121,9 +122,9 @@ export default function ApiCheckPage() {
         {user?.pwInitYn === 'Y' && (
           <div data-testid="pw-change">
             <p>첫 로그인: 비밀번호를 변경해야 다른 API를 쓸 수 있습니다(PASSWORD_CHANGE_REQUIRED).</p>
-            <input aria-label="currentPassword" type="password" value={pw.currentPassword}
+            <PasswordInput aria-label="currentPassword" className="" value={pw.currentPassword}
               onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} />
-            <input aria-label="newPassword" type="password" value={pw.newPassword}
+            <PasswordInput aria-label="newPassword" className="" value={pw.newPassword}
               onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} />
             <button onClick={doChangePw}>비밀번호 변경</button>
           </div>

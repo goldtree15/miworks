@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import PasswordInput from '../components/PasswordInput.jsx'
 import AuthLayout from '../layouts/AuthLayout.jsx'
 import './LoginPage.css'
 import '../styles/sample.css'
@@ -20,7 +21,7 @@ export default function SampleAuthPage() {
         <label className="field-label" htmlFor="sample-pw">
           비밀번호
         </label>
-        <input className="inp" id="sample-pw" type="password" defaultValue="********" readOnly />
+        <PasswordInput id="sample-pw" defaultValue="********" readOnly />
         <button className="btn-login" type="submit">
           샘플 확인
         </button>
