@@ -11,7 +11,7 @@ export default function PasswordFindGuidePage() {
       <h2 id="find-guide-heading">비밀번호 찾기 결과</h2>
 
       <p className="find-lead">
-        등록된 휴대전화가 있으면 임시 비밀번호를 보냈습니다. 받지 못하셨으면 관리자에게
+        등록된 휴대전화로 임시 비밀번호를 보냈습니다. 받지 못하셨으면 관리자에게
         문의하세요.
       </p>
 
