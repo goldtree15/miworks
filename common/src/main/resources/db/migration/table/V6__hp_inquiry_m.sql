@@ -1,6 +1,6 @@
--- 홈페이지 문의 접수 마스터. (공통코드 시드는 data/V3__hp_inquiry_code.sql)
+-- 홈페이지 문의 접수 마스터. (공통코드 시드는 data/V2__hp_inquiry_code.sql)
 -- 설계: docs/homepage-inquiry-table-design.md · 규칙: docs/db-naming-rules.md
--- 선행: table/V3 tb_cm_code_m / tb_cm_code_d
+-- 선행: table/V2 tb_cm_code_m / tb_cm_code_d
 -- Out of scope: 첨부, 그룹웨어 문의함.
 
 CREATE TABLE tb_hp_inquiry_m (

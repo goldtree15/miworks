@@ -1,6 +1,6 @@
 -- 역할, 역할-메뉴, 사용자-역할, 사용자-모듈 사용권한.
 -- 설계: docs/common-tables-design.md §4 · 규칙: docs/db-naming-rules.md
--- 선행: table/V2 tb_cm_user_m, table/V4 tb_cm_menu_m
+-- 선행: table/V1 tb_cm_user_m, table/V3 tb_cm_menu_m
 
 CREATE TABLE tb_cm_role_m (
     seq          BIGINT        GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

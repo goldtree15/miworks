@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 접수번호 채번: INQ-YYYYMMDD-NNNN (제안·미확정).
  *
- * <p>공통 채번 테이블 tb_cm_numbering_m(table/V8)에 UPSERT ... RETURNING으로 일자별 번호를 원자적으로 증가시킨다
+ * <p>공통 채번 테이블 tb_cm_numbering_m(table/V7)에 UPSERT ... RETURNING으로 일자별 번호를 원자적으로 증가시킨다
  * (numbering_tp=INQ, sub_tp='-', base_date=KST 접수일).
  * 호출자의 트랜잭션에 참여하므로 문의 저장이 롤백되면 번호 증가도 롤백된다.
  */

@@ -10,7 +10,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 견적 슬라이스 마이그레이션(table/V10, data/V7)이 실제 Flyway(table → data)로 적용되는지 확인한다.
+ * 견적 슬라이스 마이그레이션(table/V8, data/V5)이 실제 Flyway(table → data)로 적용되는지 확인한다.
  * 엔티티·API는 아직 없다(docs/intent/quote-design-contract.md).
  */
 @Transactional
