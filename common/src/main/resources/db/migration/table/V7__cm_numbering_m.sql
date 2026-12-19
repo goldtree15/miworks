@@ -27,3 +27,9 @@ COMMENT ON COLUMN tb_cm_numbering_m.numbering_tp IS 'NUMBERING_TP: INQ(문의 �
 COMMENT ON COLUMN tb_cm_numbering_m.sub_tp IS '같은 번호 안의 세부 구분. 없으면 -';
 COMMENT ON COLUMN tb_cm_numbering_m.base_date IS '번호가 1부터 다시 시작하는 기간의 시작일(KST)';
 COMMENT ON COLUMN tb_cm_numbering_m.issue_cnt IS '이 기간에 마지막으로 발급한 순번';
+COMMENT ON COLUMN tb_cm_numbering_m.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_cm_numbering_m.use_yn IS '사용여부(YN_CD). 사용 중지는 N(논리삭제)';
+COMMENT ON COLUMN tb_cm_numbering_m.reg_id IS '등록자아이디(login_id). 이 기간 첫 발급자';
+COMMENT ON COLUMN tb_cm_numbering_m.reg_dt IS '등록일시(KST)';
+COMMENT ON COLUMN tb_cm_numbering_m.upd_id IS '수정자아이디(login_id). 마지막 발급자';
+COMMENT ON COLUMN tb_cm_numbering_m.upd_dt IS '수정일시(KST). 마지막 발급 일시';

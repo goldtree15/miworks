@@ -1,6 +1,6 @@
 # DB 네이밍·용어·도메인 규칙 (통합)
 
-버전: **v1.2** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
+버전: **v1.3** · 확정: 2026-12-18 · 내용 추가·변경 시 버전업(v1.1 …)
 
 상태: **확정, 2026-12-18**
 이전 확정일: 2026-12-17 (Asia/Seoul) · 근거: `common-table-design-intent.md`(로컬 설계 문서, 미공개) (옵션 1 확정)
@@ -470,13 +470,13 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 
 | group_cd | 그룹명 | 상세 | 상태 | 비고 |
 |----------|--------|------|------|------|
-| **`QUOTE_STS`** | 견적 상태 | `WRITING` 작성중 · `CHG_DONE` 담당완료(팀장 확인 요청) · `LDR_DONE` 팀장완료 · `SUPPL_REQ` 보완요청 · `INSPECTED` 검수완료 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_m.quote_sts`, `tb_erp_quote_h.quote_sts`·`prev_quote_sts` |
-| **`QUOTE_TP`** | 견적 유형 | `PROJECT` 프로젝트 견적 · `MERGE` 통합 견적 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_m.quote_tp` |
-| **`SUPPL_TP`** | 보완요청 유형 | `SUPPL` 보완 · `RECLASS` 분류 재작성 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_h.suppl_tp` |
-| **`LINE_TP`** | 라인 구분 | `PURCHASE` 매입 · `SALES` 매출 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_quote_line_d.line_tp` |
-| **`PROJECT_CLS1_TP`** | 프로젝트 분류 1단계 | `DOM` 국내 · `OVS` 해외 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_project_m.project_cls1_tp`, `tb_erp_quote_m.tax_cls1_tp` |
-| **`PROJECT_CLS2_TP`** | 프로젝트 분류 2단계 | `VMD` · `ARCH` 건축 · `EXHIB` 전시 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_project_m.project_cls2_tp`, `tb_erp_quote_m.tax_cls2_tp`. 허용 조합 DOM-VMD·DOM-ARCH·OVS-VMD·OVS-EXHIB(서버 검사). 일반/건축은 저장하지 않고 구한다(`ARCH` = 건축, 나머지 = 일반) |
-| **`CUSTOMER_TP`** | 거래처 유형 | `B` 사업자 · `P` 개인 | **수용** · 시드 data/V7 (2026-12-19) | `tb_erp_customer_m.customer_tp` |
+| **`QUOTE_STS`** | 견적 상태 | `WRITING` 작성중 · `CHG_DONE` 담당완료(팀장 확인 요청) · `LDR_DONE` 팀장완료 · `SUPPL_REQ` 보완요청 · `INSPECTED` 검수완료 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_quote_m.quote_sts`, `tb_erp_quote_h.quote_sts`·`prev_quote_sts` |
+| **`QUOTE_TP`** | 견적 유형 | `PROJECT` 프로젝트 견적 · `MERGE` 통합 견적 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_quote_m.quote_tp` |
+| **`SUPPL_TP`** | 보완요청 유형 | `SUPPL` 보완 · `RECLASS` 분류 재작성 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_quote_h.suppl_tp` |
+| **`LINE_TP`** | 라인 구분 | `PURCHASE` 매입 · `SALES` 매출 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_quote_line_d.line_tp` |
+| **`PROJECT_CLS1_TP`** | 프로젝트 분류 1단계 | `DOM` 국내 · `OVS` 해외 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_project_m.project_cls1_tp`, `tb_erp_quote_m.tax_cls1_tp` |
+| **`PROJECT_CLS2_TP`** | 프로젝트 분류 2단계 | `VMD` · `ARCH` 건축 · `EXHIB` 전시 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_project_m.project_cls2_tp`, `tb_erp_quote_m.tax_cls2_tp`. 허용 조합 DOM-VMD·DOM-ARCH·OVS-VMD·OVS-EXHIB(서버 검사). 일반/건축은 저장하지 않고 구한다(`ARCH` = 건축, 나머지 = 일반) |
+| **`CUSTOMER_TP`** | 거래처 유형 | `B` 사업자 · `P` 개인 | **수용** · 시드 data/V5 (2026-12-19) | `tb_erp_customer_m.customer_tp` |
 | **`APPR_STS`** | 결재 상태 | 업무 슬라이스에서 확정 | **수용** · 시드는 결재 슬라이스 | 공통 테이블 PR에는 INSERT 하지 않음 |
 | **`INQ_STS`** | 문의 처리상태 | `REQ`/`RECV`/`REPLY`/`HOLD` | **수용** · 홈페이지 문의 슬라이스 시드 | `tb_hp_inquiry_m.inquiry_sts`. 요청·접수·회신·보류 |
 | **`INQ_TP`** | 문의 유형 | `VMD`/`POPUP`/`EXHIB`/`GRAPHIC`/`VIDEO`/`ETC` | **수용** · 홈페이지 문의 슬라이스 시드 | contact 폼 유형. 설계서 참조 |
@@ -504,7 +504,7 @@ CHECK: `CHECK (col IN ('Y','N'))`.
 - **시스템 (`SYS_CD`)** — 상세 CM/GW/ERP/HP. `module_cd` 시드는 동일 값.
 - **사원·역할·언어 (`EMP_TP` · `ROLE_TP` · `LANG_TP`)** — 상세 초안은 위 표. SQL INSERT는 합의 후.
 - **`QUOTE_STS` · `APPR_STS`** — **업무 슬라이스에서만** 시드.
-- **`INQ_STS` · `INQ_TP` · `LANG_TP`(KO/EN)** — 홈페이지 문의 시드(data/V3).
+- **`INQ_STS` · `INQ_TP` · `LANG_TP`(KO/EN)** — 홈페이지 문의 시드(data/V2).
 - **`MENU_TP` · `AUDIT_TP`** — **보류**. 재검토 전까지 시드·강제 참조 금지.
 
 직급·직책·부서 목록은 **미수령**. 사원관리 범위와 함께 이후에 시드한다.
@@ -727,3 +727,4 @@ PK `seq` IDENTITY, `reg_*`/`upd_*` 기본 컬럼(감사·카운터 제외), `use
 | v1.0 | 2026-12-18 | 확정 (이전 확정 2026-12-17을 통합 개정). 버전 표기 시작(2026-12-18) |
 | v1.1 | 2026-12-18 | §6 용어 추가: 브랜드, 킥오프 일자, 마감일자, 프로젝트 분류(2단계), 통합 견적(ERP 추가 요구). 컬럼 이름은 예정이며 테이블 생성 시 확정 |
 | v1.2 | 2026-12-19 | 견적 슬라이스 테이블(table/V10) 생성에 맞춰 단어 `merge`·`margin`, 도메인 `ADDR`, 견적 공통코드 그룹 7개 등록, §6 컬럼 이름 확정(견적 설계 결정 D-ERP-13~19 반영) |
+| v1.3 | 2026-12-19 | Flyway 통합·번호 재정렬(`docs/db-migration.md` v1.1)에 맞춰 §8 시드 번호 참조를 새 번호로 갱신(견적 코드 data/V5, 문의 코드 data/V2). 부록 A 등 지난 기록의 번호는 그대로 둔다 |

@@ -76,7 +76,7 @@ scripts\dev-up.cmd -NoBackend
 그다음 IntelliJ Run 목록에서 `office-app`(필요하면 `backend`)을 실행하면 Run/Services 창에 로그가 실시간으로 나오고, 디버그 실행·중단점도 그대로 쓸 수 있습니다.
 
 - 실행 구성은 Project SDK(Java 21)로 실행되므로 시스템 `JAVA_HOME`이 JDK 27이어도 상관없습니다.
-- 비밀번호 관련 설정은 따로 필요 없습니다. 시드 사용자 초기 비밀번호는 Flyway `data/V4`가 넣고(평문은 저장소 밖에서 공유), 첫 로그인 때 변경을 요구합니다. 공유 실행 구성 파일에 비밀값을 적지 않습니다.
+- 비밀번호 관련 설정은 따로 필요 없습니다. 시드 사용자 초기 비밀번호는 Flyway `data/V1__common_seed_user_role.sql`이 넣고(평문은 저장소 밖에서 공유), 첫 로그인 때 변경을 요구합니다. 공유 실행 구성 파일에 비밀값을 적지 않습니다.
 - 종료: IntelliJ에서 앱을 멈추고 `scripts\dev-down.cmd`로 DB와 React를 내립니다. `dev-down`은 8080, 8081 포트를 쓰는 프로세스도 종료하므로 IntelliJ에서 실행 중인 앱도 함께 멈춥니다.
 - 스크립트로 백엔드까지 띄운 경우의 로그는 `.dev\logs\office-app.log`에 남습니다. 실행 구성의 **Logs** 탭에 이 파일을 추가해 IntelliJ에서 볼 수도 있지만, 위 방식(IntelliJ에서 직접 실행)을 권장합니다.
 

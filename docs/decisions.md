@@ -37,7 +37,7 @@
 | D-AUTH-2 | 유휴 로그아웃 | 확정(Q-115) | 30분(`server.servlet.session.timeout`). 모바일도 같다. |
 | D-AUTH-3 | 로그인 실패 잠금 | 확정(Q-115) | 연속 5회 실패 시 `lock_yn='Y'`, 423. 잠긴 계정은 비밀번호를 확인하지 않는다. 성공 시 실패 횟수 0. 자동 해제 없음. 해제 API(관리자 해제·재설정 메일)는 사원관리 슬라이스. |
 | D-AUTH-4 | 비밀번호 정책 | 제안 | 기획서 확정: 8자 이상 + 영문 + 숫자 + 특수문자. 추가 제안: 최대 64자, 공백 없는 ASCII만(bcrypt 72바이트 한계). |
-| D-AUTH-5 | 재사용 금지 | 확정(Q-115) | 현재·직전 비밀번호 재사용 금지. table/V9 `prev_password_hash` 추가. |
+| D-AUTH-5 | 재사용 금지 | 확정(Q-115) | 현재·직전 비밀번호 재사용 금지. table/V9 `prev_password_hash` 추가(2026-12-19 재정렬 후 table/V1 CREATE에 포함, D-MIG-2). |
 | D-AUTH-6 | 첫 로그인 변경 강제 | 확정 | `pw_init_yn='Y'`면 변경 전까지 인증 API 외 `/api/**` 403 `PASSWORD_CHANGE_REQUIRED`(서버 필터). |
 | D-AUTH-7 | 90일 변경 알람 | 확정(Q-115) | `pw_chg_dt` 후 90일이면 `passwordExpired=true`. 막지 않고 알람만. "유지"(`/password/keep`)는 `pw_chg_dt`를 갱신한다. |
 | D-AUTH-8 | 해시 | 제안 | `DelegatingPasswordEncoder`(기본 `{bcrypt}`). 접두어로 알고리즘을 구분하므로 argon2id로 바꿀 수 있다. 해시 형식이 아닌 값(data/V2 자리표시)은 불일치로 처리. |
@@ -45,7 +45,7 @@
 | D-AUTH-10 | CSRF | 제안 | 쿠키 `XSRF-TOKEN` + 헤더 `X-XSRF-TOKEN`. 로그인만 예외(세션 없는 상태·JSON 본문만). 로그인 성공 시 토큰 재발급, 세션 ID 변경(세션 고정 방지). |
 | D-AUTH-11 | 감사 로그 | 제안 | `tb_cm_audit_h`에 `LOGIN`, `LOGIN_FAIL`(reason: UNKNOWN_ID/BAD_PASSWORD/LOCKED/DISABLED), `ACCT_LOCK`, `LOGOUT`, `PW_CHANGE`(성공·현재 비밀번호 불일치), `PW_KEEP`. 없는 ID 실패는 입력값을 남기지 않는다(login_id NULL). 세션 만료 로그아웃은 기록하지 않는다(미확정). AUDIT_TP 공통코드는 미확정이라 상수. **2026-12-18 확정(명명규칙)**: 감사 `log_dt`를 없애고 `reg_dt`(발생 일시) 하나만 쓴다. `reg_id`는 NOT NULL, 로그인 전 행위(없는 ID 실패 등)는 `ANONYMOUS`. 사유 `reason` → `action_desc` `VARCHAR(1000)`, `target_type_cd` → `target_tp`, `target_id` → `target_key`. `result_cd` 유지(`db-naming-rules.md` 부록 A.2·A.4). |
 | D-AUTH-12 | 권한 표현 | 제안 | 세션 principal `LoginUser`(roles, modules). Spring 권한 `ROLE_{역할}`, `MODULE_{SYS_CD}`. 업무 API는 이 권한으로 서버 검사한다. 모듈 권한이 없어도 로그인은 된다(Q-133). |
-| D-AUTH-13 | 로컬 시드 비밀번호 | 제안 | data/V2 자리표시 해시는 local 프로필에서 환경 변수 `MIWORKS_AUTH_DEV_INIT_PASSWORD`가 있으면 그 값의 해시로 바꾼다(`pw_init_yn='Y'` 유지). 값은 저장소에 두지 않는다. 환경별 SQL 분기 대신 앱 코드로 처리. |
+| D-AUTH-13 | 로컬 시드 비밀번호 | 제안 | data/V2(2026-12-19 재정렬 후 data/V1) 자리표시 해시는 local 프로필에서 환경 변수 `MIWORKS_AUTH_DEV_INIT_PASSWORD`가 있으면 그 값의 해시로 바꾼다(`pw_init_yn='Y'` 유지). 값은 저장소에 두지 않는다. 환경별 SQL 분기 대신 앱 코드로 처리. |
 | D-AUTH-14 | 클라이언트 IP | 미확정 | remoteAddr만 사용. 네이버 클라우드 LB 구성 확정 후 X-Forwarded-For 처리. |
 | D-AUTH-15 | 일시 기준 | 확정 · 코드 전환 완료(2026-12-18) | `last_login_dt`, `pw_chg_dt`, `lock_dt`, `upd_dt`, 감사 `reg_dt`는 **KST(Asia/Seoul)** 기준으로 저장한다(D-INQ-9와 같은 기준). 기존 UTC 코드·설정은 2026-12-18 KST로 전환했다(`db-naming-rules.md` 부록 A.5). 감사 `log_dt`는 없앤다(D-AUTH-11). |
 | D-AUTH-16 | Flyway 위치 | 제안 | 새 마이그레이션은 `db/migration/table/`에 둔다(`docs/db-migration.md`). 폴더별 넘버링 전환 후 번호 table/V9. |
@@ -90,7 +90,7 @@
 | D-API-7 | JVM timezone | 확정(수정) | UTC JVM(리눅스 컨테이너 등)에서 `hibernate.jdbc.time_zone: Asia/Seoul` 때문에 JPA로 저장한 일시가 +9시간 어긋나는 문제를 확인했다(메인 PC는 JVM이 KST라 드러나지 않음). `common` `KstTimeZoneEnvironmentPostProcessor`가 앱 시작(테스트 포함) 때 JVM 기본 timezone을 Asia/Seoul로 고정한다(db-naming-rules §2.7 b). 기존 DB 값 보정은 운영 DB가 없어 필요 없다. |
 | D-API-8 | 계층 | 제안 | 엔티티·리포지토리·서비스는 테이블 접두 모듈(`cm`→common, `gw`→groupware, `erp`→erp), 컨트롤러·DTO는 앱. `BaseEntity`(seq·use_yn·reg_*·upd_*)를 JPA Auditing으로 채운다. 이관 대상: `auth.CmUser`, `HpInquiry`(D-INQ-10). |
 | D-API-9 | 감사 로그 | 제안 | 업무 데이터 등록·수정은 같은 트랜잭션에서 `CREATE`/`UPDATE` 기록. `target_tp` = 테이블명(`tb_` 제외) 대문자(`CM_CODE_M`), `target_key` = 업무 키(복합 `:`), `changed_cols` = 바뀐 컬럼 이름, `menu_cd` = 요청의 `@MenuAuth`. 로그인 계열 `target_tp`도 `USER` → `CM_USER_M`. |
-| D-API-10 | 공통코드 시드 | 제안 | data/V5: `YN_CD`(Y/N), `SYS_CD`(CM/GW/ERP/HP), `NUMBERING_TP`(INQ만 — EMP·ASSET·QUOTE는 해당 슬라이스에서). data/V6: 메뉴 `CM_CODE`(/cm/codes) + `ADMIN` 조회·등록·수정 + 시드 `admin`에 CM 모듈. |
+| D-API-10 | 공통코드 시드 | 제안 | (2026-12-19 재정렬 후 data/V3·data/V4) data/V5: `YN_CD`(Y/N), `SYS_CD`(CM/GW/ERP/HP), `NUMBERING_TP`(INQ만 — EMP·ASSET·QUOTE는 해당 슬라이스에서). data/V6: 메뉴 `CM_CODE`(/cm/codes) + `ADMIN` 조회·등록·수정 + 시드 `admin`에 CM 모듈. |
 | D-API-11 | 동시 수정 | 미확정 | 낙관적 잠금(버전·upd_dt 비교)은 하지 않았다. 필요해지면 규칙으로 추가한다. |
 
 ## 2026-12-18 ERP 추가 요구사항 (고객 추가 요청 12건과 답변)
@@ -130,3 +130,13 @@
 | D-ERP-20 | 마이그레이션 수정 방식 | 확정 | 로컬 DB를 `scripts/dev-down.cmd -ResetD`로 초기화했으므로 PR 전 table/V10·data/V7을 직접 고친다(새 버전 없음). |
 | D-ERP-21 | 상태 전이 API | 제안 | `POST /api/{자원}/{키}/{행위}`(동사 kebab-case), 상태 충돌은 409 `INVALID_STATE`. api-guide 2장·4장과 `ErrorCode`에 반영, PR 검수에서 확정. |
 | D-ERP-22 | 상태 코드 이름 | 확정 | 견적 상태 보완요청을 `SUPPL` → `SUPPL_REQ`로 바꾼다(보완요청 유형 `SUPPL_TP.SUPPL`과 혼동 방지). |
+
+## 2026-12-19 Flyway 정리·COMMENT 규칙
+
+근거: GoldTree 지시(2026-12-19): 테이블·컬럼 한글 COMMENT 필수, 새 버전 대신 기존 SQL 수정, 통합 가능한 파일 통합·번호 맞춤(B안), 규칙 문장 변경(추천안 승인). 반영: `docs/db-migration.md` v1.1, `CLAUDE.md` 작업 원칙 4.
+
+| # | 항목 | 상태 | 내용 |
+|---|---|---|---|
+| D-MIG-1 | 적용된 파일 규칙 | 확정 | 운영·공유 DB가 생기기 전에는 기존 Flyway 파일을 고치고 로컬 DB를 초기화한다. 생긴 뒤에는 적용된 파일을 고치지 않고 새 버전만 추가한다. D-NAME-10·D-ERP-20처럼 매번 예외로 두지 않고 이 규칙 하나로 정한다. |
+| D-MIG-2 | 통합·번호 재정렬 | 확정 | 폴더마다 빈 번호 없이 다시 매긴다(B안, table/data 번호를 업무별로 맞추지 않음). 결과 table V1~V8, data V1~V5. 빈 기준선 삭제, 사용자 테이블 ALTER(옛 table/V9, ID·비밀번호 찾기 V11)는 table/V1 CREATE에, 테스트 비밀번호(옛 data/V4)는 data/V1에 합침. 대응표는 `db-migration.md`. |
+| D-MIG-3 | 한글 COMMENT 필수 | 확정 | 테이블과 모든 컬럼(기본 컬럼 포함)에 한글 COMMENT를 단다. 누락은 `office-app` `TableCommentMigrationTest`가 잡는다(Flyway 이력 테이블 제외). |

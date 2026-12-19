@@ -175,7 +175,7 @@ tb_{시스템}_{정보}_{성격}      (소문자, 단수)
 | 구분 | 그룹 |
 |------|------|
 | 수용 | `YN_CD`, `SYS_CD`, `EMP_TP`, `ROLE_TP`, `LANG_TP` |
-| 수용(업무 슬라이스에서 시드) | `QUOTE_STS`, `QUOTE_TP`, `SUPPL_TP`, `LINE_TP`, `PROJECT_CLS1_TP`, `PROJECT_CLS2_TP`, `CUSTOMER_TP`(견적 슬라이스 data/V7), `APPR_STS`, `INQ_STS`, `INQ_TP`, `NUMBERING_TP` |
+| 수용(업무 슬라이스에서 시드) | `QUOTE_STS`, `QUOTE_TP`, `SUPPL_TP`, `LINE_TP`, `PROJECT_CLS1_TP`, `PROJECT_CLS2_TP`, `CUSTOMER_TP`(견적 슬라이스 data/V5), `APPR_STS`, `INQ_STS`, `INQ_TP`, `NUMBERING_TP` |
 | 보류(재검토 후 결정, 시드·참조 금지) | `MENU_TP`, `AUDIT_TP` |
 | 폐기·금지 | `MODULE_TP`, `AUTH_MODULE`, `YN`, `SYS`, `USE_YN`, `LOCK_YN`, `PW_INIT_YN`, `EMP_KIND`(→`EMP_TP`) |
 

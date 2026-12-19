@@ -1,5 +1,14 @@
 # handoff
 
+## 2026-12-19 Flyway 정리·COMMENT 채우기 (Claude, 브랜치 `claude/project-thread-oozwf4`)
+
+- COMMENT: 빠져 있던 컬럼 COMMENT 164개를 각 테이블을 만든 SQL에 직접 넣었다. 누락 검사 `TableCommentMigrationTest` 추가(D-MIG-3).
+- 통합·번호 재정렬(B안, D-MIG-2): table V1~V8, data V1~V5. 옛 번호와 새 번호 대응표는 `docs/db-migration.md` v1.1.
+- 규칙 변경(D-MIG-1): 운영·공유 DB 전에는 기존 파일을 고치고 로컬 DB 초기화, 생긴 뒤에는 새 버전만. `CLAUDE.md` 작업 원칙 4도 같이 바꿨다.
+- ID·비밀번호 찾기(`claude/project-thread-w6i3td`)의 table/V11 컬럼 4개·인덱스 2개·COMMENT는 이 브랜치 table/V1에 들어 있다. 그 브랜치는 V11 파일을 지워야 한다(머지 순서와 관계없이 최종 상태에 V11이 없어야 함).
+- 다음 할 일: PC 로컬 DB 1회 초기화(`db-migration.md` 「초기화」) 후 office-app 기동 확인.
+- 지난 기록(decisions·handoff 이전 항목, 명명규칙 부록 A)의 번호는 그 시점 번호라 고치지 않았다.
+
 ## 2026-12-19 견적 슬라이스 설계·API 계약 초안 (Claude, 브랜치 `claude/project-thread-4t5903`, WBS P1-02)
 
 - 의도: `docs/intent/quote-design-contract.md` v1.0. 고객 자료(조직도·거래처·견적 양식·항목) 없이 할 수 있는 뼈대만.

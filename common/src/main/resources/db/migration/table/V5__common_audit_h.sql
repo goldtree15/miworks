@@ -38,3 +38,12 @@ COMMENT ON COLUMN tb_cm_audit_h.pi_yn IS '개인정보 접근 여부 (VIEW_PI/UN
 COMMENT ON COLUMN tb_cm_audit_h.action_cd IS '감사 행위 코드. 공통코드 그룹명(AUDIT_TP 등)은 보류(미확정·재검토)';
 COMMENT ON COLUMN tb_cm_audit_h.reg_id IS '행위자 login_id. 로그인 전 행위(없는 ID 로그인 실패 등)는 ANONYMOUS';
 COMMENT ON COLUMN tb_cm_audit_h.reg_dt IS '행위 발생 일시(KST)';
+COMMENT ON COLUMN tb_cm_audit_h.seq IS '일련번호(PK)';
+COMMENT ON COLUMN tb_cm_audit_h.login_id IS '행위 주체 로그인 아이디. 없는 ID 로그인 실패 등은 입력값을 남기지 않고 NULL(D-AUTH-11)';
+COMMENT ON COLUMN tb_cm_audit_h.menu_cd IS '행위가 일어난 메뉴 코드. 메뉴와 무관하면 NULL';
+COMMENT ON COLUMN tb_cm_audit_h.req_uri IS '요청 경로(URI 도메인). 쿼리 문자열은 넣지 않음';
+COMMENT ON COLUMN tb_cm_audit_h.target_login_id IS '대상 사용자 login_id(사용자를 대상으로 한 행위일 때)';
+COMMENT ON COLUMN tb_cm_audit_h.row_cnt IS '처리 건수(조회·다운로드 등)';
+COMMENT ON COLUMN tb_cm_audit_h.result_cd IS '결과 코드: SUCCESS 성공, FAIL 실패, DENIED 거부. 한 번 정해지는 결과라 _sts가 아님';
+COMMENT ON COLUMN tb_cm_audit_h.ip_addr IS '클라이언트 IP(IPv6 포함 45자). 지금은 remoteAddr만(D-AUTH-14)';
+COMMENT ON COLUMN tb_cm_audit_h.user_agent IS '요청 User-Agent(300자 넘으면 자름)';

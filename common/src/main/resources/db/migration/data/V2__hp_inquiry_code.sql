@@ -1,5 +1,5 @@
 -- 홈페이지 문의용 공통코드 시드: LANG_TP / INQ_STS / INQ_TP.
--- 테이블: table/V3(tb_cm_code_m, tb_cm_code_d). (기존 V8__hp_inquiry_m.sql에서 분리)
+-- 테이블: table/V2(tb_cm_code_m, tb_cm_code_d), table/V6(tb_hp_inquiry_m).
 
 
 -- ---------------------------------------------------------------------------
