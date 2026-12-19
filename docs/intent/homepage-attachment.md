@@ -69,7 +69,7 @@
 | 2. 공통 파일 마스터 + 대상 컬럼 | `tb_cm_file_m`에 `target_tp`·`target_key`로 어느 업무 행인지 적는다 | 테이블 하나로 끝 | FK가 없어 고아 데이터가 생겨도 DB가 못 막음 |
 | 3. 업무별 파일 테이블 | `tb_hp_inquiry_file_d`처럼 업무마다 메타 전체를 따로 둔다 | 업무 하나만 보면 단순 | 같은 컬럼·코드가 업무 수만큼 복제됨 |
 
-결정: **1**. 요구사항의 `tb_file`·`tb_gw_appr_file` 표기를 `tb_cm_file_m`·`tb_gw_appr_file_s`로 고쳤다(`requirements.md` v1.4).
+결정: **1**. 요구사항의 `tb_file`·`tb_gw_appr_file` 표기를 `tb_cm_file_m`·`tb_gw_appr_file_s`로 고쳤다(`requirements.md` v1.5).
 
 확정 테이블(table/V9 `V9__cm_file_m.sql`, 컬럼 도메인은 `db-naming-rules.md` v1.4에 등록):
 

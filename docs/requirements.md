@@ -1,6 +1,6 @@
 # 엠아이웍스 요구사항 정의서 (내부용 원본)
 
-작성일: 2026-12-18 (Asia/Seoul) · 작성: Claude · 버전: **v1.4** · 상태: **확정 (GoldTree, 2026-12-18)** · 내용 추가 시 버전업(v1.1 …)
+작성일: 2026-12-18 (Asia/Seoul) · 작성: Claude · 버전: **v1.5** · 상태: **확정 (GoldTree, 2026-12-18)** · 내용 추가 시 버전업(v1.1 …)
 방향: [intent/requirements-spec.md](intent/requirements-spec.md)
 기준: 기획안 4종 `client-plan.md` · `miworks-erp.plan.md` · `miworks-groupware.plan.md` · `miworks-homepage.plan.md`, 제안서 `proposal-client.md`, 축소 견적 `estimate-homepage-erp-scope.md`, 단계 `phased-delivery.md`, WBS [dev-wbs.md](dev-wbs.md), 공통부분 [api-guide.md](api-guide.md) · [db-naming-rules.md](db-naming-rules.md) · `data-model.md`
 
@@ -71,9 +71,10 @@
 | REQ-CM-003 | 비밀번호는 8자 이상, 영문·숫자·특수문자 포함. 직전 비밀번호는 다시 쓸 수 없다 | 기획 §2, GW §7.8(Q-115) | 완료 | ● | 확정 | 완료분 | B | `tb_cm_user_m`(이전 비밀번호, table V9) | 해시 저장만 |
 | REQ-CM-004 | 비밀번호를 정한 뒤 90일이 지나면 바꿀지 묻는다. 유지를 고르면 바꾼 것으로 본다 | 기획 §2, Q-115 | 완료 | ● | 확정 | 완료분 | B·F | `/api/auth/password/keep` | — |
 | REQ-CM-005 | 30분 동안 쓰지 않으면 자동 로그아웃한다(휴대폰도 같다) | 기획 §2, ERP §2.4 | 완료 | ● | 확정 | 완료분 | B | 세션 | — |
-| REQ-CM-006 | 비밀번호를 5번 틀리면 잠근다. 관리자가 풀거나 본인이 재설정 메일로 푼다 | 기획 §2, Q-115 | 완료(잠금) · P1(해제) | ● | 부분: 재설정 메일은 M-1~M-3 | 완료분 + P1-04 / R-03 | B·F | `tb_cm_user_m` | 감사 `ACCT_LOCK` · `PW_RESET` |
+| REQ-CM-006 | 비밀번호를 5번 틀리면 잠근다. 관리자가 풀거나, 본인이 비밀번호 찾기로 푼다: 로그인 ID를 넣으면 사원 정보에 등록된 휴대전화로 임시 비밀번호(30분 유효)를 문자로 보내고, 임시 비밀번호로 로그인하면 잠금이 풀리고 비밀번호 변경 화면으로 간다. 등록 휴대전화가 없으면 보내지 않고 관리자 문의로 안내한다 | 기획 §2, Q-115, 사용자 요청 2026-12-19 | 완료(잠금·본인 해제) · P1(관리자 해제) | ● | 부분: 실제 문자 발송(SENS 발신번호 등록) | 완료분 + P1-04 / R-03 | B·F | `/api/auth/password/reset`, `tb_cm_user_m`(임시 비밀번호, table V1) | 감사 `ACCT_LOCK` · `PW_RESET` · 계정 존재 노출 금지(같은 응답), 하루 5회 |
 | REQ-CM-007 | 관리자 메뉴에 들어갈 때 비밀번호를 다시 확인한다 | GW §7.8(Q-115) | P1 | ● | 확정 | P1-03 / R-04 (WBS 완료 기준에 없음 → §8.3) | B·F | 예정 | 재확인 없으면 관리자 API 거부 |
 | REQ-CM-008 | 공통 채번: 업무 번호(사번·사업·프로젝트·견적·자산 번호)를 한 채번 테이블에서 동시성 안전하게 발급한다 | ERP §6, GW §3 | 완료 | ● | 확정 | 완료분 | B | `tb_cm_numbering_m` | — |
+| REQ-CM-009 | ID 찾기: 이름과 사번 또는 휴대전화 번호를 넣으면, 일치하는 계정의 등록 휴대전화로 로그인 ID를 문자로 보낸다 | 사용자 요청 2026-12-19 | 완료 | ● | 부분: 실제 문자 발송(SENS 발신번호 등록) | 완료분 | B·F | `/api/auth/login-id/find`, `tb_cm_user_m`(사번·휴대전화, table V1) | 감사 `ID_FIND` · 계정 존재 노출 금지(같은 응답), 하루 5회 |
 
 ### 2.2 사용자 · 조직 기본 · 공통코드
 
@@ -680,7 +681,8 @@ WBS를 고치거나, 요구사항을 범위 밖으로 옮기는 결정이 필요
 | 2026-12-18 | **v1.1**: 부록 B 업무 데이터 구조와 규칙 추가(data-model.md의 확정·추천안 내용 흡수, data-model.md는 backup으로 보관). 테이블 정의는 생성 시점에 다시 정의 |
 | 2026-12-19 | **v1.2**: 보관 자료(backup) 링크를 모두 글자 표기로 바꿈(저장소에 올리기 위해). 내용 변경 없음 |
 | 2026-12-19 | **v1.3**: 견적 설계 결정 반영(decisions.md D-ERP-16·18). 부록 B.3 세금신고 분류(2단계 복사)·통합 견적 조건(담당완료 이후 2건 이상), REQ-ERP-061 본문 |
-| 2026-12-19 | **v1.4**: 홈페이지 문의 첨부 반영(decisions.md D-FILE-1~6). REQ-HP-020 첨부 확정·대상 테이블, 공통 파일 테이블 이름 `tb_file` → `tb_cm_file_m`, 결재 첨부 `tb_gw_appr_file` → `tb_gw_appr_file_s`(REQ-ERP-055·REQ-GW-021·REQ-GW-063) |
+| 2026-12-19 | **v1.4**: ID·비밀번호 찾기(문자 발송) 반영(decisions.md D-AUTH-17~21). REQ-CM-006 본인 해제를 재설정 메일에서 임시 비밀번호 문자로 바꾸고 REQ-CM-009(ID 찾기) 추가 |
+| 2026-12-19 | **v1.5**: 홈페이지 문의 첨부 반영(decisions.md D-FILE-1~6). REQ-HP-020 첨부 확정·대상 테이블, 공통 파일 테이블 이름 `tb_file` → `tb_cm_file_m`, 결재 첨부 `tb_gw_appr_file` → `tb_gw_appr_file_s`(REQ-ERP-055·REQ-GW-021·REQ-GW-063) |
 
 ---
 

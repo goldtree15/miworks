@@ -28,7 +28,8 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
 public class SecurityConfig {
 
     /** 로그인 없이 부르는 /api 경로. 해당 컨트롤러 메서드에는 @PublicApi를 붙인다. */
-    public static final String[] PUBLIC_API = {"/api/health", "/api/auth/login", "/api/auth/csrf"};
+    public static final String[] PUBLIC_API = {"/api/health", "/api/auth/login", "/api/auth/csrf",
+            "/api/auth/password/reset", "/api/auth/login-id/find"};
 
     @Bean
     PasswordEncoder passwordEncoder() {

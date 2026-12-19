@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 엠아이웍스 사내 API — 로그인(그룹웨어·ERP 공통)
-  version: 0.2.0
+  version: 0.4.0
   description: |
     사내 시스템(그룹웨어·ERP) 공통 ID/PW 로그인. 서버: office-app (로컬 8080).
     office-web(Vite 5173)이 `/api`를 8080으로 프록시하므로 같은 출처로 호출한다(CORS 없음).
@@ -14,7 +14,7 @@ info:
     ## CSRF
     - `XSRF-TOKEN` 쿠키(JS에서 읽을 수 있음) 값을 상태 변경 요청(POST/PUT/PATCH/DELETE)의 `X-XSRF-TOKEN` 헤더로 보낸다.
     - 예외: `POST /api/auth/login`은 토큰 없이 호출한다. 로그인 응답에 새 토큰 쿠키가 실린다.
-    - 쿠키가 없을 때는 `GET /api/auth/csrf`를 먼저 호출한다.
+    - 쿠키가 없을 때는 `GET /api/auth/csrf`를 먼저 호출한다. 로그인 전 API(ID 찾기·비밀번호 찾기)도 토큰이 필요하다.
     - 토큰이 없거나 틀리면 `403 CSRF_INVALID`.
 
     ## 첫 로그인 비밀번호 변경 강제
@@ -33,6 +33,8 @@ info:
     공통 규칙: docs/api-guide.md
 
     ## 변경 이력
+    - 0.4.0(2026-12-19): ID 찾기 `POST /api/auth/login-id/find`, 비밀번호 찾기 `POST /api/auth/password/reset` 추가(문자 발송, D-AUTH-17~21).
+      임시 비밀번호 로그인 시 잠금 해제·`pwInitYn="Y"`.
     - 0.2.0(2026-12-18): `LoginUser`의 `passwordChangeRequired`·`passwordExpired`(boolean) → `pwInitYn`·`pwExpiredYn`("Y"/"N"),
       `seq` 제거. `ApiError`에 `fieldErrors` 추가, `remainingAttempts` 제거(남은 횟수는 `message`에 포함). `GET /api/auth/menus` 추가.
 servers:
@@ -45,8 +47,9 @@ paths:
       summary: 로그인
       description: |
         - 없는 ID와 틀린 비밀번호는 같은 `401 INVALID_CREDENTIALS`로 응답한다. 등록된 ID면 `message` 끝에 남은 시도 횟수가 붙는다(예 `(남은 시도 4회)`).
-        - 연속 5회 실패하면 잠기고 `423 ACCOUNT_LOCKED`. 잠긴 계정은 비밀번호가 맞아도 423이다.
-          잠금 해제(관리자 해제·재설정 메일)는 사원관리 범위로 아직 없다.
+        - 연속 5회 실패하면 잠기고 `423 ACCOUNT_LOCKED`. 잠긴 계정은 기존 비밀번호가 맞아도 423이다.
+          본인 해제는 비밀번호 찾기(`/api/auth/password/reset`)로 받은 임시 비밀번호로 로그인하면 된다. 관리자 해제는 사원관리 범위로 아직 없다.
+        - 임시 비밀번호(30분 유효)로 로그인하면 `pwInitYn="Y"`로 응답한다 → 비밀번호 변경 화면으로 보낸다.
         - 사용중지(퇴사 등) 계정은 비밀번호가 맞을 때만 `403 ACCOUNT_DISABLED`.
       requestBody:
         required: true
@@ -177,6 +180,79 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApiError' }
+  /api/auth/password/reset:
+    post:
+      operationId: resetPassword
+      summary: 비밀번호 찾기(임시 비밀번호 문자 발송)
+      description: |
+        로그인 전에 호출한다. CSRF가 필요하다(쿠키가 없으면 `GET /api/auth/csrf` 먼저).
+        - 로그인 ID의 **사원 정보에 등록된 휴대전화**로 임시 비밀번호(10자, 30분 유효)를 문자로 보낸다. 입력한 번호로는 보내지 않는다.
+        - 계정 존재를 드러내지 않도록 ID가 없거나, 휴대전화가 등록되지 않았거나, 사용중지 계정이거나, 하루 5회를 넘어도 **같은 204**를 준다.
+          화면은 "등록된 휴대전화가 있으면 임시 비밀번호를 보냈습니다. 문자가 오지 않으면 관리자에게 문의해 주세요."처럼 안내한다.
+        - 기존 비밀번호는 바뀌지 않는다(남이 요청해도 본인이 막히지 않음). 기존 비밀번호로 로그인하면 임시 비밀번호는 없어진다.
+        - 임시 비밀번호로 로그인하면 잠금(5회 실패)이 풀리고 `pwInitYn="Y"`가 되어 비밀번호 변경 화면으로 간다.
+          변경 화면의 현재 비밀번호 칸에는 임시 비밀번호를 넣는다. 임시 비밀번호와 기존·직전 비밀번호는 새 비밀번호로 쓸 수 없다.
+      parameters:
+        - $ref: '#/components/parameters/XsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '204':
+          description: 접수(일치·발송 여부와 상관없이 같은 응답)
+        '400':
+          description: '`VALIDATION_FAILED`(빈 값·20자 초과)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '403':
+          description: '`CSRF_INVALID`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          description: '`INTERNAL_ERROR`(문자 발송 실패. 임시 비밀번호는 저장되지 않는다)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+  /api/auth/login-id/find:
+    post:
+      operationId: findLoginId
+      summary: ID 찾기(로그인 ID 문자 발송)
+      description: |
+        로그인 전에 호출한다. CSRF가 필요하다.
+        - 이름 + (사번 **또는** 휴대전화 중 하나)가 일치하는 사용 중 계정의 **등록 휴대전화**로 로그인 ID를 문자로 보낸다.
+        - 사번·휴대전화를 둘 다 보내거나 둘 다 비우면 400(`fieldErrors`). 휴대전화는 숫자와 하이픈만 받고 숫자만 비교한다.
+        - 일치하지 않아도 **같은 204**를 준다(계정 존재 노출 금지). 같은 계정에 하루 5회까지만 보낸다.
+      parameters:
+        - $ref: '#/components/parameters/XsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginIdFindRequest'
+      responses:
+        '204':
+          description: 접수(일치·발송 여부와 상관없이 같은 응답)
+        '400':
+          description: '`VALIDATION_FAILED`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '403':
+          description: '`CSRF_INVALID`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          description: '`INTERNAL_ERROR`(문자 발송 실패)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
   /api/auth/menus:
     get:
       operationId: myMenus
@@ -222,6 +298,19 @@ components:
       properties:
         currentPassword: { type: string, format: password }
         newPassword: { type: string, format: password, minLength: 8, maxLength: 64 }
+    PasswordResetRequest:
+      type: object
+      required: [loginId]
+      properties:
+        loginId: { type: string, maxLength: 20 }
+    LoginIdFindRequest:
+      type: object
+      required: [userNm]
+      description: '`empNo`와 `mobileTel` 중 하나만 보낸다.'
+      properties:
+        userNm: { type: string, maxLength: 100 }
+        empNo: { type: string, maxLength: 20, nullable: true, example: E26001 }
+        mobileTel: { type: string, maxLength: 20, nullable: true, pattern: '^[0-9-]*$', example: 010-1234-5678 }
     LoginUser:
       type: object
       required: [loginId, userNm, roles, modules, pwInitYn, pwExpiredYn]
