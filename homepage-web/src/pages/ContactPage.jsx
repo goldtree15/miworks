@@ -4,19 +4,96 @@ import { PhotoPlaceholder } from '../components/PhotoPlaceholder.jsx'
 import { InstagramIcon } from '../components/InstagramIcon.jsx'
 import { INSTAGRAM_URL } from '../content/index.js'
 import { useLocale } from '../i18n/useLocale.js'
+import {
+  ATTACHMENT_ACCEPT,
+  INQUIRY_TYPE_CODES,
+  buildInquiryPayload,
+  checkAttachments,
+  filesFromForm,
+  submitInquiry,
+} from '../api/inquiries.js'
+
+function formatReceivedAt(value, locale) {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'ko-KR', {
+    timeZone: 'Asia/Seoul',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date)
+}
+
+function fieldErrorText(form, field, code) {
+  const label = form.fieldLabels[field] ?? form.fieldLabels.unknown
+  const reason = form.errorCodes[code] ?? form.errorCodes.fallback
+  return `${label}: ${reason}`
+}
 
 export function ContactPage() {
   const { content } = useLocale()
   const p = content.pages.contact
   const f = p.form
-  const [type, setType] = useState(f.types[0])
+  const [inquiryTp, setInquiryTp] = useState(INQUIRY_TYPE_CODES[0])
   const [consent, setConsent] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [fileCount, setFileCount] = useState(0)
+  const [submitting, setSubmitting] = useState(false)
+  const [result, setResult] = useState(null)
 
-  function onSubmit(e) {
+  async function onSubmit(e) {
     e.preventDefault()
-    // CMS / groupware inquiry API slot — static stub for now
-    setSubmitted(true)
+    if (submitting) return
+    setSubmitting(true)
+    setResult(null)
+    const formEl = e.currentTarget
+    const files = filesFromForm(formEl)
+    const attachmentError = checkAttachments(files)
+    if (attachmentError) {
+      setSubmitting(false)
+      setResult({ status: 'error', kind: 'validation', fieldErrors: [attachmentError] })
+      return
+    }
+    const payload = buildInquiryPayload({
+      form: formEl,
+      locale: content.locale,
+      inquiryTp,
+      consent,
+      budgetPlaceholder: f.budgetOptions[0],
+    })
+    const response = await submitInquiry(payload, files)
+    setSubmitting(false)
+    if (response.ok) {
+      formEl.reset()
+      setInquiryTp(INQUIRY_TYPE_CODES[0])
+      setConsent(false)
+      setFileCount(0)
+      setResult({ status: 'success', inquiryNo: response.inquiryNo, receivedAt: response.receivedAt })
+      return
+    }
+    setResult({
+      status: 'error',
+      kind: response.kind,
+      fieldErrors: response.fieldErrors ?? [],
+    })
+  }
+
+  const receivedLabel = result?.status === 'success' ? formatReceivedAt(result.receivedAt, content.locale) : null
+  let statusText = f.after
+  let statusClass = 'after'
+  if (submitting) {
+    statusText = f.submitting
+  } else if (result?.status === 'success') {
+    statusText = f.success.replace('{inquiryNo}', result.inquiryNo)
+    if (receivedLabel) {
+      statusText = `${statusText} ${f.successAt.replace('{receivedAt}', receivedLabel)}`
+    }
+    statusClass = 'after ok'
+  } else if (result?.status === 'error') {
+    if (result.kind === 'validation') statusText = f.errorValidation
+    else if (result.kind === 'payload_too_large') statusText = f.errorPayload
+    else if (result.kind === 'rate_limited') statusText = f.errorRateLimited
+    else statusText = f.errorUnavailable
+    statusClass = 'after err'
   }
 
   return (
@@ -69,17 +146,23 @@ export function ContactPage() {
             <p>
               <b style={{ color: 'var(--accent)' }}>*</b> {f.requiredNote.replace(/^\*\s*/, '')}
             </p>
+            <div className="hp" aria-hidden="true">
+              <label>
+                Website
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
             <div className="f-row">
               <div className="field">
                 <label>{f.company}</label>
-                <input placeholder={f.companyPh} name="company" />
+                <input placeholder={f.companyPh} name="company" maxLength={100} />
               </div>
               <div className="field">
                 <label>
                   {f.name}
                   <i>*</i>
                 </label>
-                <input placeholder={f.namePh} name="name" required />
+                <input placeholder={f.namePh} name="name" required maxLength={100} />
               </div>
             </div>
             <div className="f-row">
@@ -90,14 +173,14 @@ export function ContactPage() {
                       {f.email}
                       <i>*</i>
                     </label>
-                    <input type="email" placeholder={f.emailPh} name="email" required />
+                    <input type="email" placeholder={f.emailPh} name="email" required maxLength={100} />
                   </div>
                   <div className="field">
                     <label>
                       {f.phone}
                       <i>*</i>
                     </label>
-                    <input placeholder={f.phonePh} name="phone" required />
+                    <input placeholder={f.phonePh} name="phone" required maxLength={20} />
                   </div>
                 </>
               ) : (
@@ -107,14 +190,14 @@ export function ContactPage() {
                       {f.phone}
                       <i>*</i>
                     </label>
-                    <input placeholder={f.phonePh} name="phone" required />
+                    <input placeholder={f.phonePh} name="phone" required maxLength={20} />
                   </div>
                   <div className="field">
                     <label>
                       {f.email}
                       <i>*</i>
                     </label>
-                    <input type="email" placeholder={f.emailPh} name="email" required />
+                    <input type="email" placeholder={f.emailPh} name="email" required maxLength={100} />
                   </div>
                 </>
               )}
@@ -123,11 +206,11 @@ export function ContactPage() {
               <div className="f-row">
                 <div className="field">
                   <label>{f.region}</label>
-                  <input placeholder={f.regionPh} name="region" />
+                  <input placeholder={f.regionPh} name="region" maxLength={100} />
                 </div>
                 <div className="field">
                   <label>{f.timeline}</label>
-                  <input placeholder={f.timelinePh} name="timeline" />
+                  <input placeholder={f.timelinePh} name="timeline" maxLength={200} />
                 </div>
               </div>
             ) : null}
@@ -137,17 +220,21 @@ export function ContactPage() {
                 <i>*</i>
               </label>
               <div className="types">
-                {f.types.map((t) => (
-                  <label key={t}>
-                    <input
-                      type="radio"
-                      name="type"
-                      checked={type === t}
-                      onChange={() => setType(t)}
-                    />
-                    <span>{t}</span>
-                  </label>
-                ))}
+                {f.types.map((label, index) => {
+                  const code = INQUIRY_TYPE_CODES[index]
+                  return (
+                    <label key={code}>
+                      <input
+                        type="radio"
+                        name="type"
+                        value={code}
+                        checked={inquiryTp === code}
+                        onChange={() => setInquiryTp(code)}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  )
+                })}
               </div>
             </div>
             {content.locale === 'ko' ? (
@@ -162,7 +249,7 @@ export function ContactPage() {
                 </div>
                 <div className="field">
                   <label>{f.timeline}</label>
-                  <input placeholder={f.timelinePh} name="timeline" />
+                  <input placeholder={f.timelinePh} name="timeline" maxLength={200} />
                 </div>
               </div>
             ) : (
@@ -180,14 +267,25 @@ export function ContactPage() {
                 {f.message}
                 <i>*</i>
               </label>
-              <textarea placeholder={f.messagePh} name="message" required />
+              <textarea placeholder={f.messagePh} name="message" required maxLength={2000} />
             </div>
             <div className="field">
-              <label>{f.file}</label>
-              <div className="file">
+              <label htmlFor="inquiry-files">{f.file}</label>
+              <label className="file" htmlFor="inquiry-files">
                 <b>{f.fileBtn}</b>
-                {f.fileHint}
-              </div>
+                <span>
+                  {f.fileHint}
+                  {fileCount > 0 ? ` · ${f.fileSelected.replace('{count}', String(fileCount))}` : ''}
+                </span>
+                <input
+                  id="inquiry-files"
+                  type="file"
+                  name="files"
+                  multiple
+                  accept={ATTACHMENT_ACCEPT}
+                  onChange={(e) => setFileCount(e.target.files ? e.target.files.length : 0)}
+                />
+              </label>
             </div>
             <label className="consent">
               <input
@@ -204,10 +302,19 @@ export function ContactPage() {
                 {f.consentBody} <a href="#">{f.privacy}</a>
               </span>
             </label>
-            <button className="btn arrow" type="submit">
-              {f.submit}
+            <button className="btn arrow" type="submit" disabled={submitting}>
+              {submitting ? f.submitting : f.submit}
             </button>
-            <p className="after">{submitted ? f.stubNote : f.after}</p>
+            <p className={statusClass} role="status" aria-live="polite">
+              {statusText}
+            </p>
+            {result?.status === 'error' && result.kind === 'validation' && result.fieldErrors.length > 0 ? (
+              <ul className="form-errors">
+                {result.fieldErrors.map((item) => (
+                  <li key={`${item.field}-${item.code}`}>{fieldErrorText(f, item.field, item.code)}</li>
+                ))}
+              </ul>
+            ) : null}
           </form>
         </div>
       </section>

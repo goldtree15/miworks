@@ -218,7 +218,7 @@ section.tight { padding: 100px 0; }
 .form h2 { font-size: 28px; font-weight: 700; }
 .form > p { margin: 8px 0 36px; color: var(--ink-2); font-size: 15px; }
 .f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.field { display: flex; flex-direction: column; margin-bottom: 22px; }
+.field { display: flex; flex-direction: column; margin-bottom: 22px; position: relative; }
 .field label { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 .field label i { font-style: normal; color: var(--accent); margin-left: 2px; }
 .field input, .field select, .field textarea { font: inherit; font-size: 15px; padding: 14px 16px; border: 1px solid #d6d6d4; background: #fff; color: var(--ink); border-radius: 0; outline: none; appearance: none; }
@@ -231,13 +231,19 @@ section.tight { padding: 100px 0; }
 .types input { display: none; }
 .types span { display: inline-block; font-size: 14px; padding: 9px 16px; border: 1px solid #d6d6d4; background: #fff; cursor: pointer; }
 .types input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
-.file { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px dashed #c4c4c2; background: #fff; font-size: 14px; color: var(--muted); }
+.file { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px dashed #c4c4c2; background: #fff; font-size: 14px; color: var(--muted); cursor: pointer; }
 .file b { font-weight: 600; color: var(--ink); border: 1px solid var(--ink); padding: 6px 12px; font-size: 13px; }
+.file input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 .consent { display: flex; gap: 12px; align-items: flex-start; padding: 20px; background: #fff; border: 1px solid #e2e2e0; font-size: 14px; color: var(--ink-2); margin: 8px 0 28px; }
 .consent .box { width: 20px; height: 20px; border: 1.5px solid var(--ink); flex: none; margin-top: 1px; }
 .consent a { text-decoration: underline; }
 .form .btn { width: 100%; justify-content: center; padding: 20px; font-size: 16px; }
 .form .after { margin-top: 16px; font-size: 13px; color: var(--muted); text-align: center; }
+.form .after.ok { color: var(--ink); font-weight: 600; }
+.form .after.err { color: #b42318; }
+.form .btn:disabled { opacity: 0.6; cursor: wait; }
+.form-errors { margin: 12px 0 0; padding: 0 0 0 18px; color: #b42318; font-size: 13px; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
 /* Footer */
 .site-footer { background: var(--ink); color: rgba(255,255,255,.7); padding: 88px 0 48px; font-size: 14px; }
