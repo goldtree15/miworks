@@ -86,7 +86,7 @@ export function buildInquiryPayload({ form, locale, inquiryTp, consent, budgetPl
     inquiryTp,
     budgetDesc: budget && budget !== budgetPlaceholder ? budget : null,
     hopeDesc: emptyToNull(data.get('timeline')),
-    inquiryDesc: emptyToNull(data.get('message')),
+    inquiryCont: emptyToNull(data.get('message')),
     consentYn: consent ? 'Y' : 'N',
     website: emptyToNull(data.get('website')) ?? '',
   }
@@ -152,7 +152,7 @@ export async function submitInquiry(payload, files = []) {
     return {
       ok: true,
       inquiryNo: data.inquiryNo,
-      receivedAt: typeof data.receivedAt === 'string' ? data.receivedAt : null,
+      receivedAt: typeof data.regDt === 'string' ? data.regDt : null,
     }
   }
 

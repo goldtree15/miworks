@@ -76,7 +76,7 @@ class InquiryApiTest {
         m.put("inquiryTp", "POPUP");
         m.put("budgetDesc", "미정");
         m.put("hopeDesc", "2027년 3월");
-        m.put("inquiryDesc", "팝업스토어 문의입니다.");
+        m.put("inquiryCont", "팝업스토어 문의입니다.");
         m.put("consentYn", "Y");
         m.put("consentVer", "2026-12");
         m.put("website", "");
@@ -104,14 +104,14 @@ class InquiryApiTest {
         String json = submit(validBody())
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.inquiryNo").exists())
-                .andExpect(jsonPath("$.receivedAt").exists())
+                .andExpect(jsonPath("$.regDt").exists())
                 .andExpect(jsonPath("$.contactNm").doesNotExist())
                 .andExpect(jsonPath("$.email").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
         JsonNode res = om.readTree(json);
         String no = res.get("inquiryNo").asText();
         assertThat(no).matches("INQ-\\d{8}-\\d{4}");
-        assertThat(res.get("receivedAt").asText()).endsWith("+09:00");
+        assertThat(res.get("regDt").asText()).endsWith("+09:00");
 
         HpInquiry row = repository.findByInquiryNo(no).orElseThrow();
         assertThat(row.getInquirySts()).isEqualTo("REQ");
@@ -134,7 +134,7 @@ class InquiryApiTest {
         Map<String, Object> body = validBody();
         body.remove("contactNm");
         body.put("email", "  ");
-        body.put("inquiryDesc", "가".repeat(2001));
+        body.put("inquiryCont", "가".repeat(4001));
         body.put("companyNm", "a".repeat(101));
         body.put("contactTel", "abc");
         int before = countRows();
@@ -147,7 +147,7 @@ class InquiryApiTest {
         Map<String, String> errors = fieldErrors(json);
         assertThat(errors).containsEntry("contactNm", "REQUIRED")
                 .containsEntry("email", "REQUIRED")
-                .containsEntry("inquiryDesc", "TOO_LONG")
+                .containsEntry("inquiryCont", "TOO_LONG")
                 .containsEntry("companyNm", "TOO_LONG")
                 .containsEntry("contactTel", "INVALID_FORMAT");
         assertThat(countRows()).isEqualTo(before);

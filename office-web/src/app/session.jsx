@@ -150,7 +150,7 @@ export function OfficeRoute() {
     .sort((a, b) => b.menuUri.length - a.menuUri.length)[0]
 
   let body = <Outlet />
-  if (user.modules.length === 0) {
+  if (user.moduleCds.length === 0) {
     body = (
       <div className="ui-state">
         <h2>사용 권한이 없습니다</h2>

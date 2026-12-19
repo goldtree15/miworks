@@ -1,6 +1,6 @@
 /**
  * 로그인 세션 API(계약: docs/api/office-auth.openapi.yaml). 공통 클라이언트를 쓴다.
- * 응답 LoginUser: { loginId, userNm, deptCd, roles, modules, pwInitYn, pwExpiredYn }
+ * 응답 LoginUser: { loginId, userNm, deptCd, roleCds, moduleCds, pwInitYn, pwExpiredYn }
  */
 import { http } from './client.js'
 

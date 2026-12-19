@@ -83,8 +83,8 @@ class AuthApiTest {
         login("admin", PW)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.loginId").value("admin"))
-                .andExpect(jsonPath("$.roles[0]").value("ADMIN"))
-                .andExpect(jsonPath("$.modules").value(org.hamcrest.Matchers.containsInAnyOrder("CM", "ERP", "GW")))
+                .andExpect(jsonPath("$.roleCds[0]").value("ADMIN"))
+                .andExpect(jsonPath("$.moduleCds").value(org.hamcrest.Matchers.containsInAnyOrder("CM", "ERP", "GW")))
                 .andExpect(jsonPath("$.pwInitYn").value("N"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
         assertThat(auditCount("LOGIN", "SUCCESS")).isEqualTo(1);
@@ -99,7 +99,7 @@ class AuthApiTest {
         mvc.perform(get("/api/auth/me").session(s.http()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.loginId").value("emp01"))
-                .andExpect(jsonPath("$.modules[0]").value("GW"));
+                .andExpect(jsonPath("$.moduleCds[0]").value("GW"));
         mvc.perform(get("/api/auth/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));

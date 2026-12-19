@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: 엠아이웍스 홈페이지 공개 API — 문의 접수
-  version: 0.2.0
+  version: 0.3.0
   description: |
     홈페이지 문의(contact) 폼 제출 API. 서버: homepage-app (로컬 8081).
     로컬 개발 시 homepage-web(Vite 5500)이 `/api`를 8081로 프록시하므로 CORS 설정이 필요 없다.
 
     - 문자열은 서버에서 앞뒤 공백을 제거하며, 선택 항목이 빈 문자열이면 NULL로 저장한다.
     - 길이 제한은 공백 제거 후 기준이다.
+    - 길이 제한은 DB 컬럼 길이와 같다(api-guide 12장). 필드 이름은 DB 컬럼 camelCase다(예 inquiry_cont → inquiryCont, reg_dt → regDt).
     - 응답에 개인정보를 되돌려 주지 않는다.
     - 접수번호 형식 `INQ-YYYYMMDD-NNNN`(Asia/Seoul 일자, 일자별 순번)은 **제안(미확정)** 이다. 프론트는 형식을 파싱하지 말고 문자열로만 표시한다.
     - 스팸 방지(제안): 허니팟 필드 `website` + IP별 제출 횟수 제한(기본 10분에 5건, 설정 가능).
@@ -54,7 +55,7 @@ paths:
                   inquiryTp: POPUP
                   budgetDesc: 1,000만 원 내외
                   hopeDesc: 2027년 3월 오픈 희망
-                  inquiryDesc: 팝업스토어 시공 견적을 문의드립니다.
+                  inquiryCont: 팝업스토어 시공 견적을 문의드립니다.
                   consentYn: "Y"
                   consentVer: "2026-12"
                   website: ""
@@ -66,7 +67,7 @@ paths:
                   contactTel: +1 (555) 000-0000
                   email: jane@example.com
                   inquiryTp: EXHIB
-                  inquiryDesc: We would like a quote for an exhibition booth.
+                  inquiryCont: We would like a quote for an exhibition booth.
                   consentYn: "Y"
           multipart/form-data:
             schema:
@@ -85,7 +86,7 @@ paths:
                 $ref: '#/components/schemas/InquirySubmitResponse'
               example:
                 inquiryNo: INQ-20261217-0001
-                receivedAt: '2026-12-17T22:37:21.123+09:00'
+                regDt: '2026-12-17T22:37:21.123+09:00'
         '400':
           description: 입력 오류(VALIDATION_FAILED) 또는 JSON 형식 오류·Content-Type 오류(INVALID_REQUEST)
           content:
@@ -147,7 +148,7 @@ components:
   schemas:
     InquirySubmitRequest:
       type: object
-      required: [langTp, contactNm, contactTel, email, inquiryTp, inquiryDesc, consentYn]
+      required: [langTp, contactNm, contactTel, email, inquiryTp, inquiryCont, consentYn]
       properties:
         langTp:
           type: string
@@ -169,7 +170,7 @@ components:
         email:
           type: string
           format: email
-          maxLength: 100
+          maxLength: 254
         regionNm:
           type: string
           maxLength: 100
@@ -182,16 +183,16 @@ components:
           enum: [VMD, POPUP, EXHIB, GRAPHIC, VIDEO, ETC]
         budgetDesc:
           type: string
-          maxLength: 100
+          maxLength: 1000
           description: 예산(선택, 자유 입력)
         hopeDesc:
           type: string
-          maxLength: 200
+          maxLength: 1000
           description: 희망 일정(선택, 자유 입력)
-        inquiryDesc:
+        inquiryCont:
           type: string
-          maxLength: 2000
-          description: 문의 내용
+          maxLength: 4000
+          description: 문의 내용(DB inquiry_cont)
         consentYn:
           type: string
           enum: ['Y', 'N']
@@ -221,16 +222,16 @@ components:
             format: binary
     InquirySubmitResponse:
       type: object
-      required: [inquiryNo, receivedAt]
+      required: [inquiryNo, regDt]
       properties:
         inquiryNo:
           type: string
           description: 접수번호(형식 제안·미확정). 화면에 그대로 표시
           example: INQ-20261217-0001
-        receivedAt:
+        regDt:
           type: string
           format: date-time
-          description: 접수 일시(ISO-8601, +09:00)
+          description: 접수 일시(DB reg_dt, ISO-8601, +09:00)
     ApiError:
       type: object
       required: [code, message, fieldErrors]

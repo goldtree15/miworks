@@ -16,12 +16,12 @@ public record InquirySubmitRequest(
         @Size(max = 100) String companyNm,
         @NotBlank @Size(max = 100) String contactNm,
         @NotBlank @Size(max = 20) @Pattern(regexp = "^[0-9+\\-() ]*[0-9][0-9+\\-() ]*$") String contactTel,
-        @NotBlank @Size(max = 100) @Email(regexp = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$") String email,
+        @NotBlank @Size(max = 254) @Email(regexp = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$") String email,
         @Size(max = 100) String regionNm,
         @NotBlank String inquiryTp,
-        @Size(max = 100) String budgetDesc,
-        @Size(max = 200) String hopeDesc,
-        @NotBlank @Size(max = 2000) String inquiryDesc,
+        @Size(max = 1000) String budgetDesc,
+        @Size(max = 1000) String hopeDesc,
+        @NotBlank @Size(max = 4000) String inquiryCont,
         @NotBlank String consentYn,
         @Size(max = 20) String consentVer,
         String website
@@ -30,7 +30,7 @@ public record InquirySubmitRequest(
     public InquirySubmitRequest normalized() {
         return new InquirySubmitRequest(
                 clean(langTp), clean(companyNm), clean(contactNm), clean(contactTel), clean(email),
-                clean(regionNm), clean(inquiryTp), clean(budgetDesc), clean(hopeDesc), clean(inquiryDesc),
+                clean(regionNm), clean(inquiryTp), clean(budgetDesc), clean(hopeDesc), clean(inquiryCont),
                 clean(consentYn), clean(consentVer), clean(website));
     }
 

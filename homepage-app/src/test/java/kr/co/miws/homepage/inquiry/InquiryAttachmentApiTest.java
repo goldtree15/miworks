@@ -73,7 +73,7 @@ class InquiryAttachmentApiTest {
         m.put("contactTel", "010-0000-0000");
         m.put("email", "tester@example.com");
         m.put("inquiryTp", "POPUP");
-        m.put("inquiryDesc", "첨부 문의입니다.");
+        m.put("inquiryCont", "첨부 문의입니다.");
         m.put("consentYn", "Y");
         m.put("website", "");
         return m;

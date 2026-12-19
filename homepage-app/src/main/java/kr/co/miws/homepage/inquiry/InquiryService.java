@@ -99,8 +99,8 @@ public class InquiryService {
             throw e;
         }
         log.info("문의 접수 완료 inquiryNo={} files={}", inquiryNo, stored.size());
-        OffsetDateTime receivedAt = now.atZone(SEOUL).toOffsetDateTime();
-        return new InquirySubmitResponse(inquiryNo, receivedAt);
+        OffsetDateTime regDt = now.atZone(SEOUL).toOffsetDateTime();
+        return new InquirySubmitResponse(inquiryNo, regDt);
     }
 
     private String save(InquirySubmitRequest req, List<StoredFile> stored, Instant now, LocalDateTime nowKst) {

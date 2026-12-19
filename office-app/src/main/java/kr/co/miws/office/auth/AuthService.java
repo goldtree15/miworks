@@ -154,13 +154,13 @@ public class AuthService {
     }
 
     private LoginUser toLoginUser(CmUser user, LocalDateTime now) {
-        List<String> roles = jdbc.queryForList("""
+        List<String> roleCds = jdbc.queryForList("""
                 SELECT ur.role_cd FROM tb_cm_user_role_s ur
                   JOIN tb_cm_role_m r ON r.role_cd = ur.role_cd
                  WHERE ur.login_id = ? AND ur.use_yn = 'Y' AND r.use_yn = 'Y'
                  ORDER BY 1
                 """, String.class, user.getLoginId());
-        List<String> modules = jdbc.queryForList("""
+        List<String> moduleCds = jdbc.queryForList("""
                 SELECT module_cd FROM tb_cm_user_module_s
                  WHERE login_id = ? AND use_yn = 'Y' AND revoke_dt IS NULL
                    AND start_date <= CURRENT_DATE
@@ -172,7 +172,7 @@ public class AuthService {
                 && (user.getPwChgDt() == null
                     || user.getPwChgDt().isBefore(now.minus(props.passwordChangeInterval())));
         return new LoginUser(user.getLoginId(), user.getUserNm(), user.getDeptCd(),
-                roles, modules, yn(changeRequired), yn(expired));
+                roleCds, moduleCds, yn(changeRequired), yn(expired));
     }
 
     /** 시드의 자리표시 값처럼 해시 형식이 아니면 불일치로 본다. */

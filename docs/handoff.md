@@ -1,5 +1,14 @@
 # handoff
 
+## 2026-12-19 명명규칙 비준수 정리 (Claude, 브랜치 `claude/project-thread-mimr6u`)
+
+- 점검(Flyway 번호 재정렬 전): table/V1~V10, data/V1~V7, `docs/api/*.openapi.yaml`을 db-naming-rules v1.2·api-guide v1.1로 점검. DB 컬럼은 모두 규칙에 맞아 마이그레이션 변경 없음.
+- 문의 API(D-NAME-11): `homepage-inquiry.openapi.yaml` 0.3.0. 요청 `inquiryDesc` → `inquiryCont`, 응답 `receivedAt` → `regDt`, 길이를 DB와 같게(`email` 254, `budgetDesc`·`hopeDesc` 1000, `inquiryCont` 4000). 코드 `InquirySubmitRequest`·`InquirySubmitResponse`·`HpInquiry`·`InquiryService`, 테스트 `InquiryApiTest`.
+- `_no` 정의(D-NAME-12): 외부 기관이 발급한 등록번호 포함. `biz_reg_no` 유지. db-naming-rules v1.5, db-naming-guide v1.2.
+- 검증: `./gradlew build`(JDK 21) 통과, 테스트 47건(InquiryApiTest 11·AuthApiTest 14·CodeApiTest 11·QuoteSchemaMigrationTest 10·ApiPermissionDeclarationTest 1). office-web `vite build` 통과.
+- Cursor 할 일: homepage-web 문의 폼을 붙일 때 `inquiryCont`·`regDt` 사용. 계약 변경 검수.
+- 배열 필드(D-NAME-13): api-guide v1.3 3장에 "원소 컬럼 camelCase 복수형" 추가. 로그인 응답 `roles`·`modules` → `roleCds`·`moduleCds`(`office-auth.openapi.yaml` 0.5.0, `LoginUser`·`AuthService`·`AuthController`·`AuthApiTest`, office-web `session.jsx`·`ApiCheckPage.jsx`·`api/session.js`). `LoginUser` serialVersionUID 3이라 기존 로그인 세션은 다시 로그인해야 한다.
+
 ## 2026-12-19 홈페이지 문의 첨부파일 (Claude, 브랜치 `claude/project-thread-93s4jb`, Flyway 정리 브랜치 `claude/project-thread-oozwf4` 위에서 작업)
 
 - 의도·설계: `docs/intent/homepage-attachment.md`(확정). 결정 D-FILE-1~6: multipart 한 번에 제출, 최대 3개·합계 20MB, pdf·jpg·jpeg·png·doc(x)·xls(x)·ppt(x)·hwp(x)만(확장자 + 시그니처), 바이러스 검사 없음(1차), 공통 `tb_cm_file_m` + 업무별 `_s`, 저장소는 로컬 디스크(Object Storage는 C-4 뒤).
